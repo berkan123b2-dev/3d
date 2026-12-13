@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,8 +23,28 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk Ayla-Kayip-Ada.apk
+
+      - name: APK'yı doğrula
+        run: |
+          ls -la Ayla-Kayip-Ada.apk
+          unzip -l Ayla-Kayip-Ada.apk | grep -E "AndroidManifest.xml|classes.dex|assets/game/(index.html|kit.js|lib/three.min.js|fonts/fonts.css)"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT"/apksigner verify --print-certs Ayla-Kayip-Ada.apk | head -3
+          "$BT"/aapt2 dump badging Ayla-Kayip-Ada.apk | grep -E "^package|application-label|sdkVersion|targetSdkVersion|launchable"
 
       - uses: actions/upload-artifact@v4
         with:
           name: Ayla-Kayip-Ada-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: Ayla-Kayip-Ada.apk
+
+      # Ana daldaki her derleme, APK'yı Releases sayfasına koyar (telefondan indirmesi kolay).
+      - name: Releases sayfasına koy
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" Ayla-Kayip-Ada.apk \
+            --title "Ayla: Kayıp Ada (derleme ${{ github.run_number }})" \
+            --notes "Telefona kurmak için Ayla-Kayip-Ada.apk dosyasını indirip aç. Android bilinmeyen kaynak izni isteyebilir." \
+            --latest
