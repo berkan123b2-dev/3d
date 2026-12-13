@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ayla_bg">#1B1230</color>
+    <style name="Theme.Ayla" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/ayla_bg</item>
+        <item name="android:statusBarColor">@color/ayla_bg</item>
+        <item name="android:navigationBarColor">@color/ayla_bg</item>
+    </style>
+</resources>
