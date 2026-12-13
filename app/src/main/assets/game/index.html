@@ -319,7 +319,8 @@ const cam=new THREE.PerspectiveCamera(50,1,.1,1200);
 const PAL=[{t:'#3f6fb5',m:'#f2b27e',b:'#ffe2ad',fog:0xf0c49a,he:.8,su:0xfff0d6,si:1.2,st:0},{t:'#2e2160',m:'#d9735f',b:'#f6c177',fog:0xe8a070,he:.64,su:0xffc690,si:1.1,st:0},
  {t:'#1c1650',m:'#8a4f86',b:'#e0937f',fog:0xa87088,he:.52,su:0xe7a2c4,si:.85,st:.4},{t:'#070b22',m:'#18244f',b:'#3c4c80',fog:0x26305a,he:.42,su:0x8ea4ff,si:.6,st:1},
  {t:'#5f5f70',m:'#a29a9c',b:'#d2c9c2',fog:0xc8c0c0,he:.62,su:0xe0e0e8,si:.8,st:0},{t:'#4f86d4',m:'#ffad98',b:'#fff0c4',fog:0xffd2b2,he:.84,su:0xfff2d0,si:1.3,st:0}];
-const SKY={t:new THREE.Color(),m:new THREE.Color(),b:new THREE.Color(),fog:new THREE.Color(),su:new THREE.Color(),he:.6,si:1,st:0,mood:-1,k:1};
+[[.7,.9,1,0,0xffffff,0x2a7fa8],[.2,1,1,.12,0xffc0a8,0x3a6a98],[.03,1.05,.55,.5,0xb890c8,0x2a4a7a],[-.3,1.1,0,1,0x4a5a88,0x142448],[.45,.9,.25,0,0xd8d4d4,0x6a7a88],[.14,-2,1,.2,0xffd6c4,0x3a88b8]].forEach((v,i)=>Object.assign(PAL[i],{el:v[0],az:v[1],sa:v[2],ma:v[3],cl:v[4],sea:v[5]}));
+const SKY={el:.7,az:.9,sa:1,ma:0,cl:new THREE.Color(1,1,1),sea:new THREE.Color(0x2a7fa8),t:new THREE.Color(),m:new THREE.Color(),b:new THREE.Color(),fog:new THREE.Color(),su:new THREE.Color(),he:.6,si:1,st:0,mood:-1,k:1};
 const starG=new THREE.BufferGeometry();{const sp=[];for(let i=0;i<520;i++){const th=Math.random()*6.283,v=.08+Math.random()*.9,ph=Math.acos(v);sp.push(Math.sin(ph)*Math.cos(th)*900,v*900,Math.sin(ph)*Math.sin(th)*900)}starG.setAttribute('position',new THREE.Float32BufferAttribute(sp,3))}
 const starM=new THREE.PointsMaterial({color:0xfff6e0,size:2.2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}),stars=new THREE.Points(starG,starM);stars.frustumCulled=false;stars.renderOrder=-1;S.add(stars);
 const hemi=new THREE.HemisphereLight(0xffd9b0,0x3b2a4a,.62);S.add(hemi);
@@ -360,7 +361,37 @@ function buildGround(){const N=176,E=280,st=2*E/N,pos=[],col=[],idx=[];
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
  {const nr=g.attributes.normal.array,cl=g.attributes.color.array;for(let i=0;i<cl.length;i+=3){const st=Math.min(1,(1-nr[i+1])*3.2),y=pos[i+1],k=1-st*.3;cl[i]=(cl[i]*(1-st*.45)+.56*st*.45)*k;cl[i+1]=(cl[i+1]*(1-st*.45)+.5*st*.45)*k;cl[i+2]=(cl[i+2]*(1-st*.45)+.47*st*.45)*k}}
  const gm=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true}));gm.receiveShadow=true;S.add(gm)}
-{const sea=add(S,new THREE.CircleGeometry(1100,48),m(0x2a7fa8,{roughness:.3,metalness:.3,flatShading:false}),0,-.5,0,false);sea.rotation.x=-Math.PI/2}
+const seaMat=m(0x2a7fa8,{roughness:.3,metalness:.3,flatShading:false});{const sea=add(S,new THREE.CircleGeometry(1100,48),seaMat,0,-.5,0,false);sea.rotation.x=-Math.PI/2}
+/* ---- gökyüzü: güneş, ay, bulutlar, kuşlar, ateş böcekleri; kıyıda köpük ---- */
+function radTex(stops,craters){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);stops.forEach(([o,col])=>gr.addColorStop(o,col));g.fillStyle=gr;g.fillRect(0,0,128,128);
+ if(craters){g.fillStyle='rgba(150,160,190,.35)';[[48,50,10],[78,70,13],[60,86,7],[86,44,6]].forEach(([x,y,r])=>{g.beginPath();g.arc(x,y,r,0,6.3);g.fill()})}return new THREE.CanvasTexture(c)}
+const spr=(tex,col,sc,add)=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:col,fog:false,depthWrite:false,transparent:true,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));o.scale.setScalar(sc);o.renderOrder=-2;S.add(o);return o};
+const sunCore=spr(radTex([[0,'#ffffff'],[.42,'#fff7dc'],[.5,'rgba(255,240,200,0)'],[1,'rgba(255,240,200,0)']]),0xffffff,70),
+ sunGlow=spr(radTex([[0,'rgba(255,220,160,.9)'],[.25,'rgba(255,190,120,.35)'],[1,'rgba(255,160,80,0)']]),0xffc690,360,true),
+ moonS=spr(radTex([[0,'#f4f6ff'],[.44,'#e2e8fb'],[.5,'rgba(220,230,255,0)'],[1,'rgba(220,230,255,0)']],true),0xffffff,46),
+ moonGlow=spr(radTex([[0,'rgba(190,210,255,.7)'],[.3,'rgba(150,170,240,.2)'],[1,'rgba(120,140,220,0)']]),0xffffff,230,true);
+const CL=[],cloudM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true,fog:false,transparent:true,opacity:.93}),cloudIM=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),cloudM,26*5);cloudIM.frustumCulled=false;S.add(cloudIM);
+{const r=rng(321+SEED);for(let i=0;i<26;i++){const a=r()*6.283,d=40+r()*280,c={x:Math.cos(a)*d,z:Math.sin(a)*d,y:46+r()*32,p:[]},n=3+(r()*3|0);for(let j=0;j<5;j++)c.p.push(j<n?{x:(r()-.5)*13,y:(r()-.5)*2.4,z:(r()-.5)*6,s:3.5+r()*5.5,ry:r()*3}:null);CL.push(c)}}
+const BN=18,birdM=new THREE.MeshBasicMaterial({color:0x2a2238,side:THREE.DoubleSide}),wingIM=[1,-1].map(sd=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.35,0,0,-.2,sd*1.1,0,-.05],3));const o=new THREE.InstancedMesh(g,birdM,BN);o.frustumCulled=false;S.add(o);return o});
+const FLK=[0,1,2].map(i=>({a:i*2.1,r:34+i*13,h:22+i*7,sp:.13+i*.035}));
+const FFN=70,ffP=new Float32Array(FFN*3),ffD=[];for(let i=0;i<FFN;i++)ffD.push({a:Math.random()*6.283,r:3+Math.random()*24,h:.4+Math.random()*2.6,s:.2+Math.random()*.5,ph:Math.random()*6});
+const ffG=new THREE.BufferGeometry();ffG.setAttribute('position',new THREE.BufferAttribute(ffP,3));const ffM=new THREE.PointsMaterial({color:0xd8ff7a,size:.24,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}),ff=new THREE.Points(ffG,ffM);ff.frustumCulled=false;S.add(ff);
+const foam=[0,1].map(i=>{const o=new THREE.Mesh(new THREE.RingGeometry(258.6,262.4,180),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));o.rotation.x=-Math.PI/2;o.position.y=-.45+i*.01;S.add(o);return o});
+const SUND=new THREE.Vector3(),MOOND=new THREE.Vector3(),LDIR=new THREE.Vector3(.45,.8,.35),_sp=new THREE.Vector3(),_sq=new THREE.Quaternion(),_ss=new THREE.Vector3(),_se=new THREE.Euler(),_sm=new THREE.Matrix4();
+let skyF=0;
+function skyFx(dt,t,P){const C=cam.position;skyF++;
+ SUND.set(Math.cos(SKY.el)*Math.sin(SKY.az),Math.sin(SKY.el),Math.cos(SKY.el)*Math.cos(SKY.az));MOOND.set(-Math.cos(.8)*Math.sin(SKY.az),Math.sin(.8),-Math.cos(.8)*Math.cos(SKY.az));
+ sunCore.position.copy(C).addScaledVector(SUND,700);sunGlow.position.copy(sunCore.position);moonS.position.copy(C).addScaledVector(MOOND,700);moonGlow.position.copy(moonS.position);
+ LDIR.copy(SKY.sa<.35?MOOND:SUND);if(LDIR.y<.28){LDIR.y=.28;LDIR.normalize()}
+ starM.opacity=SKY.st*(.8+.2*Math.sin(t*2.3));
+ if(skyF%2===0){const w=dt*2.4;let k=0;for(const c of CL){c.x+=w*.8;c.z+=w*.3;if(c.x-C.x>330)c.x-=660;else if(c.x-C.x<-330)c.x+=660;if(c.z-C.z>330)c.z-=660;else if(c.z-C.z<-330)c.z+=660;
+   for(const q of c.p){if(!q){_sm.makeScale(0,0,0)}else{_se.set(0,q.ry,0);_sm.compose(_sp.set(c.x+q.x,c.y+q.y,c.z+q.z),_sq.setFromEuler(_se),_ss.set(q.s,q.s*.55,q.s*.8))}cloudIM.setMatrixAt(k++,_sm)}}cloudIM.instanceMatrix.needsUpdate=true}
+ const day=SKY.st<.3;wingIM.forEach(o=>o.visible=day);
+ if(day){for(const f of FLK)f.a+=f.sp*dt;for(let i=0;i<BN;i++){const f=FLK[i%3],j=i/3|0,cx=P.x+Math.cos(f.a)*f.r,cz=P.z+Math.sin(f.a)*f.r,yaw=Math.atan2(-Math.sin(f.a),Math.cos(f.a)),bk=-j*1.7,lt=(j%2?1:-1)*Math.ceil(j/2)*1.4,
+   x=cx+Math.sin(yaw)*bk+Math.cos(yaw)*lt,z=cz+Math.cos(yaw)*bk-Math.sin(yaw)*lt,y=gY+f.h+Math.sin(t*.7+i)*.6,fl=Math.sin(t*9+i*1.3)*.65;
+   for(let sd=0;sd<2;sd++){_se.set(0,yaw,sd?-fl:fl,'YXZ');_sm.compose(_sp.set(x,y,z),_sq.setFromEuler(_se),_ss.setScalar(1.5));wingIM[sd].setMatrixAt(i,_sm)}}wingIM.forEach(o=>o.instanceMatrix.needsUpdate=true)}
+ ff.visible=SKY.st>.15;if(ff.visible){for(let i=0;i<FFN;i++){const q=ffD[i];q.a+=dt*q.s*.3;const x=P.x+Math.cos(q.a)*q.r+Math.sin(t*.7+q.ph)*1.5,z=P.z+Math.sin(q.a)*q.r+Math.cos(t*.6+q.ph)*1.5;ffP[i*3]=x;ffP[i*3+1]=Hc(x,z)+q.h+Math.sin(t*1.3+q.ph)*.4;ffP[i*3+2]=z}ffG.attributes.position.needsUpdate=true;ffM.opacity=SKY.st*(.6+.4*Math.sin(t*3.1))}
+ foam.forEach((f,i)=>{const w=Math.sin(t*.8+i*3);f.scale.setScalar(1+w*.005);f.material.opacity=.22+.18*Math.sin(t*.8+i*3+1)})}
 
 /* ---- keşif noktaları ---- */
 const TYPES={
@@ -632,12 +663,15 @@ function fogUpd(){if(ended==1){S.fog.near=6;S.fog.far=42}else{S.fog.near=SKY.moo
 function mood(){return ended==1?4:ended==3?5:ended==2?3:chap>=5?3:chap==4?2:chap==3?1:0}
 const MOODL=['','Güneş alçalıyor. Sis daha erken çöküyor.','Gökyüzü mora döndü. Ada sanki nefesini tutuyor.','Gece oldu. Fenerimden başka ışık yok… bir de yıldızlar.','Renkler soluyor. Ada gidiyor.','Şafak. Hiç bitmeyecek bir sabah.'];
 const _ca=new THREE.Color();
-function skyTick(dt){const md=mood();if(md!==SKY.mood){const first=SKY.mood<0;SKY.mood=md;SKY.k=first?1:0;fogUpd();if(first){const P0=PAL[md];SKY.t.set(P0.t);SKY.m.set(P0.m);SKY.b.set(P0.b);SKY.fog.set(P0.fog);SKY.su.set(P0.su);SKY.he=P0.he;SKY.si=P0.si;SKY.st=P0.st;skyApply()}
+function skyTick(dt){const md=mood();if(md!==SKY.mood){const first=SKY.mood<0;SKY.mood=md;SKY.k=first?1:0;fogUpd();if(first){const P0=PAL[md];skyX(P0,1);SKY.t.set(P0.t);SKY.m.set(P0.m);SKY.b.set(P0.b);SKY.fog.set(P0.fog);SKY.su.set(P0.su);SKY.he=P0.he;SKY.si=P0.si;SKY.st=P0.st;skyApply()}
   else if(MOODL[md])setTimeout(()=>{if(!cine&&started)say(MOODL[md])},2200)}
  if(SKY.k<1){SKY.k=Math.min(1,SKY.k+dt/6);const P0=PAL[md],e=Math.min(1,dt*.9);SKY.t.lerp(_ca.set(P0.t),e);SKY.m.lerp(_ca.set(P0.m),e);SKY.b.lerp(_ca.set(P0.b),e);SKY.fog.lerp(_ca.set(P0.fog),e);SKY.su.lerp(_ca.set(P0.su),e);
-  SKY.he+=(P0.he-SKY.he)*e;SKY.si+=(P0.si-SKY.si)*e;SKY.st+=(P0.st-SKY.st)*e;if(SKY.k>=1){SKY.t.set(P0.t);SKY.m.set(P0.m);SKY.b.set(P0.b);SKY.fog.set(P0.fog);SKY.su.set(P0.su);SKY.he=P0.he;SKY.si=P0.si;SKY.st=P0.st}skyApply()}}
+  SKY.he+=(P0.he-SKY.he)*e;SKY.si+=(P0.si-SKY.si)*e;SKY.st+=(P0.st-SKY.st)*e;skyX(P0,SKY.k>=1?1:e);if(SKY.k>=1){SKY.t.set(P0.t);SKY.m.set(P0.m);SKY.b.set(P0.b);SKY.fog.set(P0.fog);SKY.su.set(P0.su);SKY.he=P0.he;SKY.si=P0.si;SKY.st=P0.st}skyApply()}}
+function skyX(P0,e){for(const k of['el','az','sa','ma'])SKY[k]+=(P0[k]-SKY[k])*e;SKY.cl.lerp(_ca.set(P0.cl),e);SKY.sea.lerp(_ca.set(P0.sea),e)}
 function skyApply(){const gr=skyCtx.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#'+SKY.t.getHexString());gr.addColorStop(.55,'#'+SKY.m.getHexString());gr.addColorStop(1,'#'+SKY.b.getHexString());skyCtx.fillStyle=gr;skyCtx.fillRect(0,0,2,256);S.background.needsUpdate=true;
- S.fog.color.copy(SKY.fog);hemi.intensity=SKY.he;sun.color.copy(SKY.su);sun.intensity=SKY.si;starM.opacity=SKY.st}
+ S.fog.color.copy(SKY.fog);hemi.intensity=SKY.he;sun.color.copy(SKY.su);sun.intensity=SKY.si;starM.opacity=SKY.st;
+ if(typeof seaMat!=='undefined'){seaMat.color.copy(SKY.sea);cloudM.color.copy(SKY.cl);cloudM.emissive.copy(SKY.cl).multiplyScalar(.3);sunGlow.material.color.copy(SKY.su);sunCore.material.opacity=SKY.sa;sunGlow.material.opacity=.6*SKY.sa;moonS.material.opacity=SKY.ma;moonGlow.material.opacity=.32*SKY.ma;
+  sunCore.visible=sunGlow.visible=SKY.sa>.01;moonS.visible=moonGlow.visible=SKY.ma>.01;foam.forEach(f=>f.material.color.copy(SKY.cl))}}
 
 /* ---- kayıt ---- */
 let got=0,order=[],noSave=false;
@@ -1390,8 +1424,8 @@ function frame(now){
  camPos.lerp(tmp,Math.min(1,dt*8));cam.position.copy(camPos);if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake*.7;cam.position.z+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*2.4)}
  {const cg=Hc(cam.position.x,cam.position.z)+.8;if(cam.position.y<cg){cam.position.y=cg;camPos.y=Math.max(camPos.y,cg)}}
  tmp.set(P.x,P.y+1.4,P.z);look.lerp(tmp,Math.min(1,dt*10));cam.lookAt(look);}
- stars.position.copy(cam.position);
- sun.position.set(P.x+9,16+gY,P.z+7);sun.target.position.copy(P);
+ stars.position.copy(cam.position);skyFx(dt,t,P);
+ sun.position.set(P.x+LDIR.x*24,gY+LDIR.y*24,P.z+LDIR.z*24);sun.target.position.copy(P);
  R.render(S,cam);
 }
 let booted=false,retry=false;
