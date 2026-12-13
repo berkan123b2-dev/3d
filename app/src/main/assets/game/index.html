@@ -383,15 +383,58 @@ function skyFx(dt,t,P){const C=cam.position;skyF++;
  SUND.set(Math.cos(SKY.el)*Math.sin(SKY.az),Math.sin(SKY.el),Math.cos(SKY.el)*Math.cos(SKY.az));MOOND.set(-Math.cos(.8)*Math.sin(SKY.az),Math.sin(.8),-Math.cos(.8)*Math.cos(SKY.az));
  sunCore.position.copy(C).addScaledVector(SUND,700);sunGlow.position.copy(sunCore.position);moonS.position.copy(C).addScaledVector(MOOND,700);moonGlow.position.copy(moonS.position);
  LDIR.copy(SKY.sa<.35?MOOND:SUND);if(LDIR.y<.28){LDIR.y=.28;LDIR.normalize()}
- starM.opacity=SKY.st*(.8+.2*Math.sin(t*2.3));
+ starM.opacity=SKY.st*(.8+.2*Math.sin(t*2.3))*(1-ATM.rain);
  if(skyF%2===0){const w=dt*2.4;let k=0;for(const c of CL){c.x+=w*.8;c.z+=w*.3;if(c.x-C.x>330)c.x-=660;else if(c.x-C.x<-330)c.x+=660;if(c.z-C.z>330)c.z-=660;else if(c.z-C.z<-330)c.z+=660;
    for(const q of c.p){if(!q){_sm.makeScale(0,0,0)}else{_se.set(0,q.ry,0);_sm.compose(_sp.set(c.x+q.x,c.y+q.y,c.z+q.z),_sq.setFromEuler(_se),_ss.set(q.s,q.s*.55,q.s*.8))}cloudIM.setMatrixAt(k++,_sm)}}cloudIM.instanceMatrix.needsUpdate=true}
- const day=SKY.st<.3;wingIM.forEach(o=>o.visible=day);
+ const day=SKY.st<.3&&ATM.rain<.3;wingIM.forEach(o=>o.visible=day);
  if(day){for(const f of FLK)f.a+=f.sp*dt;for(let i=0;i<BN;i++){const f=FLK[i%3],j=i/3|0,cx=P.x+Math.cos(f.a)*f.r,cz=P.z+Math.sin(f.a)*f.r,yaw=Math.atan2(-Math.sin(f.a),Math.cos(f.a)),bk=-j*1.7,lt=(j%2?1:-1)*Math.ceil(j/2)*1.4,
    x=cx+Math.sin(yaw)*bk+Math.cos(yaw)*lt,z=cz+Math.cos(yaw)*bk-Math.sin(yaw)*lt,y=gY+f.h+Math.sin(t*.7+i)*.6,fl=Math.sin(t*9+i*1.3)*.65;
    for(let sd=0;sd<2;sd++){_se.set(0,yaw,sd?-fl:fl,'YXZ');_sm.compose(_sp.set(x,y,z),_sq.setFromEuler(_se),_ss.setScalar(1.5));wingIM[sd].setMatrixAt(i,_sm)}}wingIM.forEach(o=>o.instanceMatrix.needsUpdate=true)}
- ff.visible=SKY.st>.15;if(ff.visible){for(let i=0;i<FFN;i++){const q=ffD[i];q.a+=dt*q.s*.3;const x=P.x+Math.cos(q.a)*q.r+Math.sin(t*.7+q.ph)*1.5,z=P.z+Math.sin(q.a)*q.r+Math.cos(t*.6+q.ph)*1.5;ffP[i*3]=x;ffP[i*3+1]=Hc(x,z)+q.h+Math.sin(t*1.3+q.ph)*.4;ffP[i*3+2]=z}ffG.attributes.position.needsUpdate=true;ffM.opacity=SKY.st*(.6+.4*Math.sin(t*3.1))}
+ ff.visible=SKY.st>.15;if(ff.visible){for(let i=0;i<FFN;i++){const q=ffD[i];q.a+=dt*q.s*.3;const x=P.x+Math.cos(q.a)*q.r+Math.sin(t*.7+q.ph)*1.5,z=P.z+Math.sin(q.a)*q.r+Math.cos(t*.6+q.ph)*1.5;ffP[i*3]=x;ffP[i*3+1]=Hc(x,z)+q.h+Math.sin(t*1.3+q.ph)*.4;ffP[i*3+2]=z}ffG.attributes.position.needsUpdate=true;ffM.opacity=SKY.st*(.6+.4*Math.sin(t*3.1))*(1-ATM.rain)}
  foam.forEach((f,i)=>{const w=Math.sin(t*.8+i*3);f.scale.setScalar(1+w*.005);f.material.opacity=.22+.18*Math.sin(t*.8+i*3+1)})}
+/* ---- atmosfer: yağmur, şimşek, bölge parçacıkları, yer sisi ---- */
+const RN=700,rP=new Float32Array(RN*6),rD=[];for(let i=0;i<RN;i++)rD.push({x:(Math.random()-.5)*44,y:Math.random()*26,z:(Math.random()-.5)*44,v:20+Math.random()*8});
+const rG=new THREE.BufferGeometry();rG.setAttribute('position',new THREE.BufferAttribute(rP,3));const rM=new THREE.LineBasicMaterial({color:0xb4c4dc,transparent:true,opacity:0,depthWrite:false}),rain=new THREE.LineSegments(rG,rM);rain.frustumCulled=false;rain.visible=false;S.add(rain);
+const bolt=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:12},()=>new THREE.Vector3())),new THREE.LineBasicMaterial({color:0xf0f4ff,fog:false,transparent:true,opacity:1}));bolt.frustumCulled=false;bolt.visible=false;S.add(bolt);let boltL=0;
+/* tür: 0 polen 1 yaprak 2 toz 3 ışıltı 4 kum 5 spor 6 bambu yaprağı */
+const BPT=[{c:[0xfff2b0],sx:.05,sy:.05,n:.5,glow:.6},{c:[0xe8742c,0xd84a28,0xf0b040,0xc89028],sx:.16,sy:.1,n:1},{c:[0xd8e0e4],sx:.04,sy:.04,n:.35},{c:[0xffffff,0xd8f4ff],sx:.05,sy:.05,n:.4,glow:.4},{c:[0xf0b07c,0xe89060],sx:.34,sy:.025,n:1},{c:[0x7ff0ff,0xff8ad8,0xb8a0ff],sx:.07,sy:.07,n:.9,glow:1},{c:[0x8cc458,0x6aa848,0xb8d070],sx:.2,sy:.06,n:.8}];
+const BP=90,bpM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,opacity:.92,depthWrite:false}),bpIM=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),bpM,BP);bpIM.frustumCulled=false;S.add(bpIM);
+const bpD=[];for(let i=0;i<BP;i++){bpD.push({l:0,b:0});bpIM.setColorAt(i,new THREE.Color(1,1,1))}
+function bpSpawn(q,P,i){const b=curBio,T=BPT[b];q.b=b;q.on=Math.random()<T.n;const a=Math.random()*6.283,d=1.5+Math.random()*15;q.x=P.x+Math.cos(a)*d;q.z=P.z+Math.sin(a)*d;const g=Hc(q.x,q.z);
+ q.y=g+(b==5?Math.random()*1.2:b==4?.1+Math.random()*1.4:b==1||b==6?3+Math.random()*4:.4+Math.random()*3);q.L=q.l=b==4?1.6+Math.random():5+Math.random()*5;q.ph=Math.random()*6.3;q.sp=.6+Math.random()*1.6;
+ const lit=T.glow?Math.max(T.glow,1-SKY.st*.6):.35+.65*(1-SKY.st*.8)*(1-ATM.rain*.4);bpIM.setColorAt(i,_ca.set(T.c[Math.random()*T.c.length|0]).multiplyScalar(lit));bpIM.instanceColor.needsUpdate=true}
+const mistTex=radTex([[0,'rgba(255,255,255,.55)'],[.45,'rgba(255,255,255,.22)'],[1,'rgba(255,255,255,0)']]),MISTS=[];
+for(let i=0;i<14;i++){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,transparent:true,depthWrite:false,opacity:0}));o.userData={a:Math.random()*6.283,d:7+Math.random()*20,s:9+Math.random()*7,ph:Math.random()*6};S.add(o);MISTS.push(o)}
+let atF=0;
+function atmoTick(dt,t,P){atF++;const C=cam.position,wind=ATM.rain>.5?3:1;
+ /* hava durumu */
+ ATM.wT-=dt;if(ATM.wT<=0){ATM.wT=50+Math.random()*70;ATM.rt=SKY.mood==4?.85:Math.random()<.38?.45+Math.random()*.55:0;if(ATM.rt>.3&&!ATM.said&&started&&!cine){ATM.said=1;setTimeout(()=>{if(!cine)say('Yağmur geliyor. Fenerin camını kapatayım.')},2500)}}
+ let tg=ATM.rt;if(BOSS.on)tg=.9;if(curBio==4||ended==3||(chap<=1&&!flags.boss&&playT<120))tg=0;
+ ATM.rain+=(tg-ATM.rain)*Math.min(1,dt*.12);if(ATM.rain<.004)ATM.rain=0;
+ const bt=BTINT[curBio];ATM.bt.lerp(_ca.set(bt[0]),Math.min(1,dt*.5));ATM.bw+=(bt[1]-ATM.bw)*Math.min(1,dt*.5);
+ /* yağmur çizgileri */
+ rain.visible=ATM.rain>.01;if(rain.visible){const n=GQ==2?300:GQ==1?500:RN,len=.9;rG.setDrawRange(0,n*2);rM.opacity=.7*ATM.rain;
+  for(let i=0;i<n;i++){const d=rD[i];d.y-=d.v*dt;d.x+=wind*.9*dt;if(d.y<-2){d.y+=26;d.x=(Math.random()-.5)*44;d.z=(Math.random()-.5)*44}
+   const x=C.x+d.x,y=C.y-6+d.y,z=C.z+d.z,j=i*6;rP[j]=x;rP[j+1]=y;rP[j+2]=z;rP[j+3]=x-wind*.04;rP[j+4]=y+len;rP[j+5]=z}rG.attributes.position.needsUpdate=true;
+  if(Math.random()<dt*ATM.rain*7){const a=Math.random()*6.283,d=1+Math.random()*6;puff(P.x+Math.cos(a)*d,.05,P.z+Math.sin(a)*d,2,0xc8d8f0,.7,.6)}}
+ /* şimşek */
+ if(ATM.rain>.65){ATM.boltT-=dt;if(ATM.boltT<=0){ATM.boltT=7+Math.random()*12;ATM.flash=1;const a=Math.random()*6.283,bx=C.x+Math.cos(a)*170,bz=C.z+Math.sin(a)*170,pts=bolt.geometry.attributes.position;let x=bx,y=110,z=bz;
+   for(let k=0;k<12;k++){pts.setXYZ(k,x,y,z);x+=(Math.random()-.5)*12;z+=(Math.random()-.5)*12;y-=9+Math.random()*3}pts.needsUpdate=true;bolt.visible=true;boltL=.22;SFX.thunder(.6+Math.random()*1.6);buzz(25)}}
+ if(boltL>0){boltL-=dt;bolt.material.opacity=boltL>.12||boltL<.05?1:.2;if(boltL<=0)bolt.visible=false}
+ const fl0=ATM.flash;if(ATM.flash>0){ATM.flash=Math.max(0,ATM.flash-dt*3.2);if(ATM.flash<.5&&ATM.flash>.35)ATM.flash=.85}
+ if(atF%4===0||fl0>0){skyApply();fogUpd();S.fog.far*=1-.32*ATM.rain;S.fog.near*=1-.4*ATM.rain}
+ /* bölge parçacıkları */
+ for(let i=0;i<BP;i++){const q=bpD[i];q.l-=dt;if(q.l<=0||Math.abs(q.x-P.x)>20||Math.abs(q.z-P.z)>20)bpSpawn(q,P,i);
+  const b=q.b,u=t*q.sp+q.ph;let sx=BPT[b].sx,sy=BPT[b].sy;
+  if(b==1||b==6){q.y-=dt*(.6+.3*Math.sin(u));q.x+=dt*(Math.sin(u*.7)*.9+wind*.5);q.z+=dt*Math.cos(u*.5)*.5;_se.set(u*1.3,u,u*.7)}
+  else if(b==4){q.x+=dt*(7+q.sp*3);q.z+=dt*1.2;q.y+=Math.sin(u*3)*dt*.3;_se.set(0,-.17,Math.sin(u)*.1)}
+  else if(b==5){q.y+=dt*.25;q.x+=Math.sin(u)*dt*.2;q.z+=Math.cos(u)*dt*.2;_se.set(0,u,0)}
+  else{q.y+=Math.sin(u)*dt*.15;q.x+=dt*(.2+wind*.3);q.z+=Math.cos(u*.8)*dt*.15;_se.set(u,u,0)}
+  const g=Hc(q.x,q.z);if(q.y<g+.03){q.y=g+.03;if(b==1||b==6)q.l=Math.min(q.l,1.2)}
+  const k=q.on?Math.min(1,q.l*2,(q.L-q.l)*2):0;_sm.compose(_sp.set(q.x,q.y,q.z),_sq.setFromEuler(_se),_ss.set(sx*k,sy*k,1));bpIM.setMatrixAt(i,_sm)}bpIM.instanceMatrix.needsUpdate=true;
+ /* yer sisi */
+ const mo=Math.min(.55,[.03,.1,.22,.2,.3,.12][Math.max(0,SKY.mood)]+(curBio==5?.2:curBio==0||curBio==6?.05:0)+ATM.rain*.12);
+ if(atF%2===0)for(const o of MISTS){const u=o.userData;u.a+=dt*.02;let x=P.x+Math.cos(u.a)*u.d,z=P.z+Math.sin(u.a)*u.d;o.position.set(x,Hc(x,z)+u.s*.08+.3,z);o.scale.set(u.s,u.s*.32,1);o.material.color.copy(S.fog.color).lerp(WHITEC,.25);o.material.opacity=mo*(.7+.3*Math.sin(t*.3+u.ph));o.visible=mo>.02}}
 
 /* ---- keşif noktaları ---- */
 const TYPES={
@@ -602,7 +645,7 @@ function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}
  master=AC.createGain();master.gain.value=muted?0:.9;master.connect(AC.destination);
  nbuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const loop=(type,f,q)=>{const n=AC.createBufferSource();n.buffer=nbuf;n.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=0;n.connect(fl);fl.connect(g);g.connect(master);n.start();return g};
- windG=loop('lowpass',380,.6);fireG=loop('bandpass',900,.5)}
+ windG=loop('lowpass',380,.6);fireG=loop('bandpass',900,.5);rainG=loop('highpass',2600,.3);rainLo=loop('lowpass',520,.5)}
 function tone(f,at,dur,vol=.15,type='sine',f2){if(!AC||muted)return;const t0=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+.05)}
 function burst(dur,f,vol,type='lowpass'){if(!AC||muted)return;const t0=AC.currentTime,n=AC.createBufferSource();n.buffer=nbuf;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=AC.createGain();
@@ -620,7 +663,11 @@ const SFX={step:(run,b)=>{if(b===2){burst(.05,1500,run?.3:.2,'bandpass');tone(17
  blip:w=>{const h=w?w.charCodeAt(0)*7%260:0;tone(330+h,0,.035,.018,'square')},
  roll:()=>{burst(.2,700,.22,'bandpass');tone(220,0,.18,.05,'sine',140)},perfect:()=>{tone(880,0,.3,.11,'triangle',1760);tone(1320,.06,.3,.07,'sine',2200)},orb:()=>tone(260,0,.3,.08,'sawtooth',620),parry:()=>{burst(.12,3200,.22,'highpass');tone(1200,0,.15,.08,'square',600)},
  chirp:()=>{for(let i=0;i<3;i++)tone(4300+Math.random()*300,i*.07,.045,.022,'sine')},
- owl:()=>{tone(330,0,.3,.05,'sine',300);tone(300,.4,.5,.05,'sine',270)}};
+ owl:()=>{tone(330,0,.3,.05,'sine',300);tone(300,.4,.5,.05,'sine',270)},
+ cricket:()=>{const f=4200+Math.random()*900;for(let i=0;i<3;i++)tone(f,i*.045,.03,.011,'sine')},
+ gull:()=>{tone(1500,0,.28,.025,'triangle',900);tone(1400,.32,.22,.02,'triangle',950)},
+ chime:()=>{const f=[1568,1760,2093,2349,2637][Math.random()*5|0];tone(f,0,1.6,.018,'sine');tone(f*1.5,.02,1.1,.008,'sine')},
+ thunder:d=>{if(!AC||muted)return;setTimeout(()=>{burst(2.6,140,.55);burst(.6,900,.12,'bandpass');tone(52,0,2,.22,'sine',30)},d*1000)}};
 
 function setMute(v){muted=v;if(master)master.gain.value=muted?0:.9;$('snd').textContent=muted?'Ses: kapalı':'Ses: açık';$('snd').setAttribute('aria-pressed',!muted)}
 $('snd').addEventListener('click',()=>{initAudio();setMute(!muted);save()});
@@ -628,7 +675,7 @@ let haptic=true;const buzz=p=>{if(haptic&&navigator.vibrate)try{navigator.vibrat
 function setHap(v){haptic=v;$('hap').textContent=v?'Titreşim: açık':'Titreşim: kapalı';$('hap').setAttribute('aria-pressed',v)}
 $('hap').addEventListener('click',()=>{setHap(!haptic);buzz(15);save()});
 const pop=id=>{const e=$(id);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')};
-let stepN=0,chirpT=2,owlT=9,musicOn=true,musT=1,musI=0,melT=3;
+let rainG=null,rainLo=null,crkT=1,chimeT=4,gullT=6,stepN=0,chirpT=2,owlT=9,musicOn=true,musT=1,musI=0,melT=3;
 const mtof=n=>440*Math.pow(2,(n-69)/12);
 const MUS=[{c:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],sc:[69,72,74,76,79,81],d:6},{c:[[50,53,57],[46,50,53],[53,57,60],[48,52,55]],sc:[69,72,74,77,79],d:6.5},
  {c:[[52,55,59],[48,52,55],[55,59,62],[50,54,57]],sc:[71,74,76,78,83],d:7},{c:[[45,52,57],[52,55,59],[41,48,53],[50,53,57]],sc:[69,72,76,79],d:8},
@@ -663,14 +710,17 @@ function fogUpd(){if(ended==1){S.fog.near=6;S.fog.far=42}else{S.fog.near=SKY.moo
 function mood(){return ended==1?4:ended==3?5:ended==2?3:chap>=5?3:chap==4?2:chap==3?1:0}
 const MOODL=['','Güneş alçalıyor. Sis daha erken çöküyor.','Gökyüzü mora döndü. Ada sanki nefesini tutuyor.','Gece oldu. Fenerimden başka ışık yok… bir de yıldızlar.','Renkler soluyor. Ada gidiyor.','Şafak. Hiç bitmeyecek bir sabah.'];
 const _ca=new THREE.Color();
+const ATM={rain:0,rt:0,wT:75,bt:new THREE.Color(0xffffff),bw:0,flash:0,boltT:6,said:0},RAINC=new THREE.Color(0x66707c),WHITEC=new THREE.Color(0xeef2ff),
+ BTINT=[[0x9cc8b4,.16],[0xe6a25c,.24],[0xb0bcc4,.14],[0xf4dcae,.12],[0xf08a4c,.34],[0x8c6ad0,.3],[0xa8d488,.16]],_A=[0,1,2,3,4,5].map(()=>new THREE.Color());
+function amix(src,o,k=1){o.copy(src).lerp(ATM.bt,ATM.bw*k).lerp(RAINC,ATM.rain*.68*k);if(ATM.flash>0)o.lerp(WHITEC,ATM.flash*.45);return o}
 function skyTick(dt){const md=mood();if(md!==SKY.mood){const first=SKY.mood<0;SKY.mood=md;SKY.k=first?1:0;fogUpd();if(first){const P0=PAL[md];skyX(P0,1);SKY.t.set(P0.t);SKY.m.set(P0.m);SKY.b.set(P0.b);SKY.fog.set(P0.fog);SKY.su.set(P0.su);SKY.he=P0.he;SKY.si=P0.si;SKY.st=P0.st;skyApply()}
   else if(MOODL[md])setTimeout(()=>{if(!cine&&started)say(MOODL[md])},2200)}
  if(SKY.k<1){SKY.k=Math.min(1,SKY.k+dt/6);const P0=PAL[md],e=Math.min(1,dt*.9);SKY.t.lerp(_ca.set(P0.t),e);SKY.m.lerp(_ca.set(P0.m),e);SKY.b.lerp(_ca.set(P0.b),e);SKY.fog.lerp(_ca.set(P0.fog),e);SKY.su.lerp(_ca.set(P0.su),e);
   SKY.he+=(P0.he-SKY.he)*e;SKY.si+=(P0.si-SKY.si)*e;SKY.st+=(P0.st-SKY.st)*e;skyX(P0,SKY.k>=1?1:e);if(SKY.k>=1){SKY.t.set(P0.t);SKY.m.set(P0.m);SKY.b.set(P0.b);SKY.fog.set(P0.fog);SKY.su.set(P0.su);SKY.he=P0.he;SKY.si=P0.si;SKY.st=P0.st}skyApply()}}
 function skyX(P0,e){for(const k of['el','az','sa','ma'])SKY[k]+=(P0[k]-SKY[k])*e;SKY.cl.lerp(_ca.set(P0.cl),e);SKY.sea.lerp(_ca.set(P0.sea),e)}
-function skyApply(){const gr=skyCtx.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#'+SKY.t.getHexString());gr.addColorStop(.55,'#'+SKY.m.getHexString());gr.addColorStop(1,'#'+SKY.b.getHexString());skyCtx.fillStyle=gr;skyCtx.fillRect(0,0,2,256);S.background.needsUpdate=true;
- S.fog.color.copy(SKY.fog);hemi.intensity=SKY.he;sun.color.copy(SKY.su);sun.intensity=SKY.si;starM.opacity=SKY.st;
- if(typeof seaMat!=='undefined'){seaMat.color.copy(SKY.sea);cloudM.color.copy(SKY.cl);cloudM.emissive.copy(SKY.cl).multiplyScalar(.3);sunGlow.material.color.copy(SKY.su);sunCore.material.opacity=SKY.sa;sunGlow.material.opacity=.6*SKY.sa;moonS.material.opacity=SKY.ma;moonGlow.material.opacity=.32*SKY.ma;
+function skyApply(){const gr=skyCtx.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#'+amix(SKY.t,_A[0],.6).getHexString());gr.addColorStop(.55,'#'+amix(SKY.m,_A[1]).getHexString());gr.addColorStop(1,'#'+amix(SKY.b,_A[2]).getHexString());skyCtx.fillStyle=gr;skyCtx.fillRect(0,0,2,256);S.background.needsUpdate=true;
+ S.fog.color.copy(amix(SKY.fog,_A[3]));hemi.intensity=SKY.he*(1-.38*ATM.rain)+ATM.flash*.9;sun.color.copy(SKY.su);sun.intensity=SKY.si*(1-.72*ATM.rain);starM.opacity=SKY.st*(1-ATM.rain);const dry=1-ATM.rain;
+ if(typeof seaMat!=='undefined'){seaMat.color.copy(SKY.sea).lerp(RAINC,ATM.rain*.35);cloudM.color.copy(SKY.cl).lerp(RAINC,ATM.rain*.75);cloudM.emissive.copy(cloudM.color).multiplyScalar(.3);sunGlow.material.color.copy(SKY.su);sunCore.material.opacity=SKY.sa*dry;sunGlow.material.opacity=.6*SKY.sa*dry;moonS.material.opacity=SKY.ma;moonGlow.material.opacity=.32*SKY.ma*dry;
   sunCore.visible=sunGlow.visible=SKY.sa>.01;moonS.visible=moonGlow.visible=SKY.ma>.01;foam.forEach(f=>f.material.color.copy(SKY.cl))}}
 
 /* ---- kayıt ---- */
@@ -1342,8 +1392,13 @@ function frame(now){
  const sN=Math.floor(phase/Math.PI);if(sN!==stepN){stepN=sN;if(amt>.3&&!air){SFX.step(run,curBio);puff(P.x,.08,P.z,2,DUST[curBio]||0xd8c8a0,.8,1.2)}}
  if(AC){const fp=Math.max(0,1-fd/13);fireG.gain.value=fp*fp*.22;if(fp>0&&Math.random()<dt*7)burst(.025,2200+Math.random()*2500,fp*fp*.22,'highpass');
   const shore=Math.max(0,(r-200)/56);windG.gain.value=.05+.03*Math.sin(t*.31)+.02*Math.sin(t*.83)+shore*.1*(.6+.4*Math.sin(t*.9));
-  chirpT-=dt;if(chirpT<0){chirpT=.8+Math.random()*2.6;SFX.chirp()}
-  owlT-=dt;if(owlT<0){owlT=14+Math.random()*16;SFX.owl()}}
+  const night=SKY.st>.45,wet=ATM.rain,tree=[0,1,6].includes(curBio);windG.gain.value+=(curBio==4?.07:curBio==2?.05:0)+wet*.05;
+  rainG.gain.value=wet*.2;rainLo.gain.value=wet*.1;
+  chirpT-=dt;if(chirpT<0){chirpT=(tree?.8:2.5)+Math.random()*2.6;if(!night&&wet<.3&&curBio!=4)SFX.chirp()}
+  crkT-=dt;if(crkT<0){crkT=.35+Math.random()*.5;if(night&&wet<.4&&curBio!=4)SFX.cricket()}
+  gullT-=dt;if(gullT<0){gullT=5+Math.random()*9;if(!night&&wet<.3&&(curBio==3||shore>.4))SFX.gull()}
+  chimeT-=dt;if(chimeT<0){chimeT=1.5+Math.random()*3;if(curBio==5)SFX.chime()}
+  owlT-=dt;if(owlT<0){owlT=14+Math.random()*16;if(night||SKY.mood==2)SFX.owl()}}
  /* kristaller */
  let gi=0;if(!dark)for(let i=activeGems.length-1;i>=0;i--){const g=activeGems[i];
   if(live&&Math.hypot(g.x-P.x,g.z-P.z)<1&&P.y<1.6){taken.add(g.id);activeGems.splice(i,1);got++;$('gems').textContent=got;SFX.gem();buzz(10);pop('gems');puff(g.x,1,g.z,8,0x7fe3ff,2.5,3);continue}
@@ -1424,7 +1479,7 @@ function frame(now){
  camPos.lerp(tmp,Math.min(1,dt*8));cam.position.copy(camPos);if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake*.7;cam.position.z+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*2.4)}
  {const cg=Hc(cam.position.x,cam.position.z)+.8;if(cam.position.y<cg){cam.position.y=cg;camPos.y=Math.max(camPos.y,cg)}}
  tmp.set(P.x,P.y+1.4,P.z);look.lerp(tmp,Math.min(1,dt*10));cam.lookAt(look);}
- stars.position.copy(cam.position);skyFx(dt,t,P);
+ stars.position.copy(cam.position);skyFx(dt,t,P);atmoTick(dt,t,P);
  sun.position.set(P.x+LDIR.x*24,gY+LDIR.y*24,P.z+LDIR.z*24);sun.target.position.copy(P);
  R.render(S,cam);
 }
