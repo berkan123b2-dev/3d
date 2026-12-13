@@ -518,6 +518,12 @@ function build(s){const g=s.grp=grp(S,s.x,s.h,s.z);g.rotation.y=s.rot;const t=s.
 
 /* ---- Kenney Nature Kit: örneklenmiş modeller ---- */
 const NAMES=["bed_floor", "cactus_short", "cactus_tall", "campfire_stones", "canoe", "canoe_paddle", "crops_bambooStageA", "crops_bambooStageB", "crops_wheatStageB", "flower_purpleA", "flower_purpleB", "flower_purpleC", "flower_redA", "flower_redB", "flower_redC", "flower_yellowA", "flower_yellowB", "flower_yellowC", "grass", "grass_large", "grass_leafs", "grass_leafsLarge", "lily_large", "lily_small", "log", "log_large", "log_stack", "mushroom_red", "mushroom_redGroup", "mushroom_redTall", "mushroom_tan", "mushroom_tanGroup", "mushroom_tanTall", "path_stone", "path_stoneCircle", "plant_bush", "plant_bushDetailed", "plant_bushLarge", "plant_bushSmall", "plant_flatShort", "plant_flatTall", "pot_large", "pot_small", "rock_largeA", "rock_largeC", "rock_largeE", "rock_smallA", "rock_smallB", "rock_smallD", "rock_smallFlatA", "rock_smallFlatB", "rock_smallTopA", "rock_tallB", "rock_tallE", "rock_tallG", "sign", "statue_block", "statue_column", "statue_columnDamaged", "statue_head", "statue_obelisk", "statue_ring", "stone_largeB", "stone_largeD", "stone_smallA", "stone_smallB", "stone_smallFlatA", "stone_smallFlatB", "stone_smallTopA", "stone_tallA", "stone_tallC", "stone_tallE", "stump_old", "stump_round", "stump_roundDetailed", "tent_detailedOpen", "tent_smallClosed", "tree_default", "tree_default_fall", "tree_detailed", "tree_detailed_fall", "tree_fat", "tree_fat_fall", "tree_oak", "tree_oak_fall", "tree_palm", "tree_palmBend", "tree_palmDetailedTall", "tree_palmShort", "tree_palmTall", "tree_pineDefaultA", "tree_pineRoundC", "tree_pineSmallA", "tree_pineTallA_detailed", "tree_pineTallB_detailed", "tree_thin_fall"];
+/* bir modelin tüm parçaları tek geometride: renkler köşe rengine gömülür, model başına tek çizim çağrısı */
+const kitM=m(0xffffff,{vertexColors:true}),_kc=new THREE.Color();
+function mergeParts(parts){let n=0;const gs=parts.map(q=>{let g=q.geo.clone().applyMatrix4(q.mtx);if(g.index)g=g.toNonIndexed();if(!g.attributes.normal)g.computeVertexNormals();n+=g.attributes.position.count;return[g,q.mat.color]});
+ const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);let o=0;
+ for(const[g,c]of gs){const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<P.count;i++,o+=3){pos[o]=P.getX(i);pos[o+1]=P.getY(i);pos[o+2]=P.getZ(i);nor[o]=N.getX(i);nor[o+1]=N.getY(i);nor[o+2]=N.getZ(i);col[o]=c.r;col[o+1]=c.g;col[o+2]=c.b}g.dispose()}
+ const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('normal',new THREE.BufferAttribute(nor,3));G.setAttribute('color',new THREE.BufferAttribute(col,3));G.computeBoundingSphere();return G}
 const KIT={},kmat={},NOSH=/^(grass|flower|mushroom_redGroup|mushroom_tanGroup|lily|path_|plant_flat|crops|rock_smallFlat|stone_smallFlat)/;
 function prep(k,sc){sc.updateMatrixWorld(true);const parts=[];
  sc.traverse(o=>{if(o.isMesh){const mt=o.material;if(!kmat[mt.name])kmat[mt.name]=m(mt.color.clone().convertLinearToSRGB().multiplyScalar(.72).getHex());parts.push({geo:o.geometry,mat:kmat[mt.name],mtx:o.matrixWorld.clone()})}});
@@ -530,7 +536,7 @@ function prep(k,sc){sc.updateMatrixWorld(true);const parts=[];
  else if(!SOFT.test(k)){const lo=Math.max(ex,ez),sh=Math.min(ex,ez);
   if(lo/Math.max(sh,1e-3)<1.4)cir=[{x:cx,z:cz,r:(ex+ez)/2*.86}];
   else{const r=sh*.92,n=Math.max(2,Math.ceil((lo-sh)/(r*.9))+1),alongX=ex>ez;for(let i=0;i<n;i++){const t=(i/(n-1)*2-1)*(lo-sh*.9);cir.push({x:cx+(alongX?t:0),z:cz+(alongX?0:t),r})}}}
- KIT[k]={parts,im:[],cap:0,sh:!NOSH.test(k),cir,ch:h,hx,bb:{ex,ez,cx,cz},tree:/^(tree|mushroom)/.test(k)}}
+ KIT[k]={parts:[{geo:mergeParts(parts),mat:kitM,mtx:new THREE.Matrix4()}],im:[],cap:0,sh:!NOSH.test(k),cir,ch:h,hx,bb:{ex,ez,cx,cz},tree:/^(tree|mushroom)/.test(k)}}
 const SOFT=/^(grass|flower|crops_(?!bamboo)|path_|lily|plant_flat|bed_|canoe_paddle|mushroom_(red|tan)(Group)?$|rock_smallFlat|stone_smallFlat)/;
 const cols=L=>{const o=[];for(const i of L){const K=KIT[i.n];if(!K||!K.cir.length||(i.y||0)<-1)continue;const h=K.ch*i.s;if(h<.38)continue;const ca=Math.cos(i.ry||0),sa=Math.sin(i.ry||0);
  for(let j=0;j<K.cir.length;j++){const q=K.cir[j],r=q.r*i.s;if(r<.14)continue;o.push({x:i.x+(q.x*ca+q.z*sa)*i.s,z:i.z+(-q.x*sa+q.z*ca)*i.s,r,h,c:K.tree?K.hx*i.s*.9:r})}}return o};
@@ -587,7 +593,7 @@ function refresh(force){const P=hero.position;if(!force&&Math.abs(P.x-(acx+.5)*C
  decIM.count=dn;decIM.instanceMatrix.needsUpdate=true;decIM.instanceColor.needsUpdate=true;
  for(const k in KIT){const K=KIT[k],L=lists[k]||[];
   if(L.length>K.cap){K.im.forEach(o=>S.remove(o));K.cap=Math.ceil(L.length*1.5)+8;K.im=K.parts.map(p=>{const o=new THREE.InstancedMesh(p.geo,p.mat,K.cap);o.castShadow=K.sh;o.receiveShadow=true;o.frustumCulled=false;S.add(o);return o})}
-  K.im.forEach((o,pi)=>{for(let i=0;i<L.length;i++){_m.multiplyMatrices(imat(L[i]),K.parts[pi].mtx);o.setMatrixAt(i,_m)}o.count=L.length;o.instanceMatrix.needsUpdate=true})}}
+  K.im.forEach((o,pi)=>{for(let i=0;i<L.length;i++){_m.multiplyMatrices(imat(L[i]),K.parts[pi].mtx);o.setMatrixAt(i,_m)}o.count=L.length;o.visible=L.length>0;o.instanceMatrix.needsUpdate=true})}}
 
 /* ---- kâşif ---- */
 const M={skin:sm(0xe9b48c),shirt:sm(0xf0e2c4),vest:sm(0xd9572b,{side:THREE.DoubleSide}),pants:sm(0x6b5a3e),boot:sm(0x4a2e1f),sole:sm(0x1e1614),
