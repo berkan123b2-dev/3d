@@ -284,6 +284,14 @@ button{font-weight:600}
 #dlg>div{border:4px solid #e0b040;box-shadow:0 0 0 3px #120a22,0 8px 0 #120a22}#dlg h2{font-weight:400;font-size:22px}#dlgb button{font-family:var(--disp);font-weight:400;font-size:17px}
 .sw button{box-shadow:0 4px 0 #120a22}
 @media (max-height:430px){.mhead h2{display:none}.tiles b{font-size:17px}.mhead{gap:6px;margin-bottom:6px}}
+@media (max-height:340px) and (orientation:landscape){
+#joy{width:104px;height:104px;bottom:calc(8px + var(--sb))!important}
+#jump{width:66px;height:66px;font-size:16px!important}
+#flash{width:56px;height:56px;font-size:15px!important}
+#dodge{width:48px;height:48px;font-size:13px!important}
+#quest{max-width:min(260px,46vw);font-size:12px!important;padding:4px 8px}
+#cap{font-size:13px}
+}
 </style>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
@@ -1104,7 +1112,7 @@ let nearN=null;
 /* ---- karakter bölümleri: her karakterin kendi hikâyesi, adımları ve sahneleri ---- */
 let cq={},cqT=null,korWarnT=0;const cqOff={},PK=[];
 const NPCk=k=>NPCS.find(n=>n.kind===k);
-function cqFree(x,z){if(Math.hypot(x,z)>232)return false;if(SITES.some(q=>Math.hypot(q.x-x,q.z-z)<q.rad+6))return false;const c=chunk(Math.floor(x/CS),Math.floor(z/CS));return!c.col.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.9)}
+function cqFree(x,z){if(Math.hypot(x,z)>232)return false;if(SITES.some(q=>Math.hypot(q.x-x,q.z-z)<q.rad+6))return false;const c=chunk(Math.floor(x/CS),Math.floor(z/CS));return!c.col.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.9)&&!c.items.some(i=>/^(tree|cactus|mushroom|crops_bamboo|rock|stone|plant_bush)/.test(i.n)&&Math.hypot(i.x-x,i.z-z)<1.2*(i.s||1))}
 function cqSpot(cx,cz,a0,a1,seed){const r=rng(seed);for(let i=0;i<300;i++){const a=r()*6.283,d=a0+r()*(a1-a0),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(cqFree(x,z))return[x,z]}return[cx+a0,cz]}
 const shoreSpot=(cx,cz,seed)=>{const r=rng(seed),a0=Math.atan2(cz,cx);for(let i=0;i<200;i++){const a=a0+(r()-.5)*.7,x=Math.cos(a)*244,z=Math.sin(a)*244;if(Math.hypot(x-cx,z-cz)>30&&cqFree(x*.99,z*.99))return[x,z]}return[Math.cos(a0+.3)*244,Math.sin(a0+.3)*244]};
 const nearSite=(t,x,z,not)=>{let b=null,bd=1e9;for(const q of OF(t)){if(q===not)continue;const d=Math.hypot(q.x-x,q.z-z);if(d<bd){bd=d;b=q}}return b};
@@ -1532,7 +1540,8 @@ function frame(now){
  R.render(S,cam);
 }
 let booted=false,retry=false;
-function ready(){if(booted)return;booted=true;const cont=load();camPos.set(hero.position.x+2,3,hero.position.z+6);for(const st of SITES)if(st.found)reveal(st.x,st.z,30);reveal(hero.position.x,hero.position.z);renderLog();refresh(true);R.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
+function trimShadows(g){const v=new THREE.Vector3(),k=g.scale.x||1;g.updateMatrixWorld(true);g.traverse(o=>{if(!o.isMesh||!o.castShadow)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();o.getWorldScale(v);if(o.geometry.boundingSphere.radius*Math.max(v.x,v.y,v.z)/k<.12)o.castShadow=false})}
+function ready(){if(booted)return;booted=true;trimShadows(hero);trimShadows(FOX.g);NPCS.forEach(q=>q.g&&trimShadows(q.g));const cont=load();camPos.set(hero.position.x+2,3,hero.position.z+6);for(const st of SITES)if(st.found)reveal(st.x,st.z,30);reveal(hero.position.x,hero.position.z);renderLog();refresh(true);R.shadowMap.needsUpdate=true;requestAnimationFrame(frame);
  fogUpd();hpDraw();sevUpd();$('gfx').textContent='Grafik: '+GQN[GQ];for(const id in cq){const S2=cq[id];if(S2.tp){const n=NPCk('t');if(n){n.x=S2.tp[0];n.z=S2.tp[1];n.g.position.set(n.x,Hc(n.x,n.z),n.z)}}if(!S2.done)cqPrep(id)}cqLine();$('quest').textContent=qLast=questText();$('newisle').hidden=!ended;if(oil<=0){w0=1;M.glow.emissiveIntensity=.05}
  const pn=pagesN();if(cont&&pn>rev)$('hook').textContent='Dedemin günlüğü, sayfa '+pn+': “'+PAGES[pn-1].a+'”';
  const b=$('play');b.disabled=false;b.textContent=cont?'Devam et':'Oyna';b.focus()}
