@@ -17,12 +17,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       # GitHub'ın Ubuntu sunucularında Android SDK hazır kurulu gelir (ANDROID_HOME).
       - name: APK'yı derle
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          # Maven sunucusu bazen geçici olarak "çok fazla istek" (429) döner; üç kez dene.
+          for i in 1 2 3; do ./gradlew assembleDebug --no-daemon && break; [ $i = 3 ] && exit 1; echo "Yeniden deneniyor ($i)..."; sleep 30; done
           cp app/build/outputs/apk/debug/app-debug.apk Ayla-Kayip-Ada.apk
 
       - name: APK'yı doğrula
