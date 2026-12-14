@@ -728,10 +728,11 @@ for(const x of[-.275,.275])add(head,Sph(.09,8,8),M.hair,x,.02,.03).scale.set(.5,
 for(const[x,z]of[[-.15,.25],[0,.285],[.15,.25]])add(head,Sph(.085,8,6),M.hair,x,.135,z).scale.set(1.1,.5,.5);
 const pony=grp(head,0,-.08,-.4);pony.visible=false;[.1,.085,.07,.05].forEach((r,i)=>add(pony,Sph(r,8,6),M.hair,0,-.02-i*.12,0));add(pony,Tor(.07,.02,6,10),M.scarf,0,.04,0).rotation.x=Math.PI/2;
 /* şapka + gözlük */
+const WG={bar:null,cords:[]},_gA=new THREE.Vector3(),_gB=new THREE.Vector3(),_gC=new THREE.Vector3(),_gD=new THREE.Vector3(),_UPV=new THREE.Vector3(0,1,0);
 const wing=grp(hero,0,3.3,.05);wing.visible=false;
 {const sail=[sm(0x1fa3a0),sm(0xf2e6c8),sm(0xe8743a)];for(let i=0;i<7;i++){const u=(i-3)/3,sg=add(wing,Box(.44,.035,1),sail[i==3?2:i%2],u*1.2,-.3*u*u,0,false);sg.rotation.z=-u*.5}
- const bam=sm(0x9a7a44);add(wing,Box(2.6,.05,.05),bam,0,-.12,.48,false);const bar=add(wing,Cyl(.025,.025,.95,6),bam,0,-.5,.05,false);bar.rotation.z=Math.PI/2;
- for(const d of[-1,1]){const c=add(wing,Cyl(.01,.01,.75,4),sm(0x3a2a1a),d*.62,-.32,.05,false);c.rotation.z=d*-1.05}}
+ const bam=sm(0x9a7a44),cm=sm(0x3a2a1a);add(wing,Box(2.6,.05,.05),bam,0,-.12,.48,false);WG.bar=add(wing,Cyl(.028,.028,1,6),bam,0,-.5,.05,false);
+ for(let i=0;i<4;i++)WG.cords.push(add(wing,Cyl(.009,.009,1,4),cm,0,-.4,0,false))}
 const hat=grp(head,0,.2,0);hat.rotation.set(-.08,0,.05);
 add(hat,Cyl(.54,.56,.035,22),M.hat);add(hat,Tor(.55,.018,6,24),M.hat,0,0,0).rotation.x=Math.PI/2;
 add(hat,Cyl(.25,.31,.24,16),M.hat,0,.13,0);add(hat,Sph(.25,14,8),M.hat,0,.25,0).scale.y=.3;
@@ -1516,8 +1517,12 @@ function frame(now){
   legL.rotation.z=-.1*k;legR.rotation.z=.08*k}
  glK+=((glide?1:0)-glK)*Math.min(1,dt*(glide?7:9));if(glK<.01)glK=0;wing.visible=glK>0;
  if(glK>0){const k=glK;wing.scale.set(k,.5+.5*k,.6+.4*k);wing.rotation.z=-lean*1.4;wing.rotation.x=-.12+Math.sin(t*3)*.03;
-  const ap=(o,v)=>{o.rotation.x+=(v-o.rotation.x)*k};ap(armL,-2.85);ap(armR,-2.85);ap(foreL,-.15);ap(foreR,-.15);armL.rotation.z+=(-.22-armL.rotation.z)*k;armR.rotation.z+=(.22-armR.rotation.z)*k;
-  ap(legL,.3+Math.sin(t*4)*.14);ap(legR,.08-Math.sin(t*4)*.14);ap(shinL,.4);ap(shinR,.6);body.rotation.x+=(.16-body.rotation.x)*k}
+  const ap=(o,v)=>{o.rotation.x+=(v-o.rotation.x)*k};ap(armL,-1.75);ap(armR,-1.75);ap(foreL,-.6);ap(foreR,-.6);armL.rotation.z+=(-.22-armL.rotation.z)*k;armR.rotation.z+=(.22-armR.rotation.z)*k;
+  ap(legL,.3+Math.sin(t*4)*.14);ap(legR,.08-Math.sin(t*4)*.14);ap(shinL,.4);ap(shinR,.6);body.rotation.x+=(.16-body.rotation.x)*k;
+  /* tutuş: çubuk her karede iki elin arasına yerleşir, ipler kanattan doğrudan ellere iner */
+  hero.updateMatrixWorld(true);const hl=wing.worldToLocal(foreL.localToWorld(_gA.set(0,-.33,0))),hr=wing.worldToLocal(foreR.localToWorld(_gB.set(0,-.33,0)));
+  WG.bar.position.copy(hl).add(hr).multiplyScalar(.5);_gC.subVectors(hr,hl);const bl=_gC.length();WG.bar.quaternion.setFromUnitVectors(_UPV,_gC.normalize());WG.bar.scale.set(1,bl+.16,1);
+  WG.cords.forEach((c,i)=>{const h=i<2?hl:hr,d=i<2?-1:1,a=_gD.set(d*.95,-.2,i%2?-.36:.36);_gC.subVectors(h,a);const L=_gC.length();c.position.copy(a).addScaledVector(_gC,.5);c.quaternion.setFromUnitVectors(_UPV,_gC.normalize());c.scale.set(1,L,1)})}
  lant.rotation.x=-(armL.rotation.x+foreL.rotation.x+body.rotation.x)+sn*.12*wk;lant.rotation.z=.1+cs*.1*wk-body.rotation.z;
  if(waveT>0){waveT-=dt;armR.rotation.z=2.5;armR.rotation.x=0;foreR.rotation.x=0;foreR.rotation.z=.4+Math.sin(t*11)*.45;head.rotation.z=Math.sin(t*3)*.08}else head.rotation.z*=.9;
  {let ly=Math.sin(t*.6)*.3*(1-Math.min(amt,1));if(lookN&&amt<.3){let rel=Math.atan2(lookN.x-P.x,lookN.z-P.z)-hero.rotation.y;rel=Math.atan2(Math.sin(rel),Math.cos(rel));ly=Math.max(-1,Math.min(1,rel))}headY+=(ly-headY)*Math.min(1,dt*6);head.rotation.y=headY-body.rotation.y;head.rotation.x=Math.sin(t*.9)*.05}
