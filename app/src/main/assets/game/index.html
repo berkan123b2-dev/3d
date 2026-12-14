@@ -325,6 +325,10 @@ body.ts1 #cap,body.ts1 .ql,body.ts1 #dlg>div,body.ts1 .cbox,body.ts1 #toast,body
 body.ts2 #cap,body.ts2 .ql,body.ts2 #dlg>div,body.ts2 .cbox,body.ts2 #toast,body.ts2 #panel .tab{zoom:1.3}
 @media (max-height:380px) and (orientation:landscape){#title{gap:6px;padding:8px}#hook{display:none}#tprog{font-size:13px}}
 .mapv{display:flex;gap:8px;justify-content:center;margin:0 0 10px;flex-wrap:wrap}.mapv .pill{min-height:40px;padding:0 16px}.mapv .pill[aria-pressed=true]{background:linear-gradient(#ffb24d,#e8892a)!important;color:#1b1230}#bigmap{cursor:crosshair;touch-action:manipulation}
+#cskip{min-height:44px;min-width:64px}
+.mapv .pill{min-height:44px!important}
+.rng input{height:44px}
+@media (max-height:440px){body.ts1 .cbox{zoom:1.06}body.ts2 .cbox{zoom:1.12}}
 </style>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
@@ -520,7 +524,7 @@ function windTick(dt,t,P){if(!windInit)initWind();
    else toast('Halka '+ringCh.i+'/4');break}}}
 /* ---- yön duygusu: hedef, ışık sütunu, mesafe, yakınlık ipuçları, yol sohbeti ---- */
 let goalNow=null,roamT=0,hintT=0;const hinted=new Set(),qd=document.createElement('span');qd.className='qd';
-const TYPEN={camp:'kamp ateşi',obelisk:'dikilitaş',head:'taş baş',pond:'gölet',ruins:'sütunlu çember'};
+const TYPEN={gate:'taş kapı',camp:'kamp ateşi',obelisk:'dikilitaş',head:'taş baş',pond:'gölet',ruins:'sütunlu çember'};
 const LOC=['kuzeyde','kuzeydoğuda','doğuda','güneydoğuda','güneyde','güneybatıda','batıda','kuzeybatıda'];
 function mainGoal(P){const near=a=>{let b=null,bd=1e9;for(const q of a){const d=Math.hypot(q.x-P.x,q.z-P.z);if(d<bd){bd=d;b=q}}return b},n=order.length,G=(q,k)=>q?{x:q.x,z:q.z,k}:null;
  if(!pgC)return G(near(OF('camp').filter(q=>!q.found)),'camp');
@@ -646,7 +650,10 @@ let DCOL=null;
 function collide(L){const P=hero.position;for(let i=0;i<L.length;i++){const o=L[i];if(P.y>o.h*.8)continue;const dx=P.x-o.x,dz=P.z-o.z,rr=o.r+.36,d2=dx*dx+dz*dz;if(d2<rr*rr&&d2>1e-6){const d=Math.sqrt(d2),k=(rr-d)/d;P.x+=dx*k;P.z+=dz*k}}}
 const DECOR=[{n:'canoe',x:-24,z:17,s:3.4,ry:.7,rz:2.95,y:.62},{n:'canoe_paddle',x:-22.4,z:18.6,s:3.4,ry:2}];
 const _p=new THREE.Vector3(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_e=new THREE.Euler(),_m=new THREE.Matrix4();
-function imat(i){if(!i.m){_e.set(i.rx||0,i.ry||0,i.rz||0,'YXZ');i.m=new THREE.Matrix4().compose(_p.set(i.x,(i.y||0)+(i.gy!==undefined?i.gy:(i.gy=Hc(i.x,i.z))),i.z),_q.setFromEuler(_e),_s.setScalar(i.s))}return i.m}
+/* nesne, kapladığı alanın en alçak noktasına oturur: yokuşta bir kenarı havada kalmaz (ağaçlarda gövdeye göre) */
+function groundMin(i){const g0=Hc(i.x,i.z),K=KIT[i.n];if(!K||(SOFT.test(i.n)&&!/^path_/.test(i.n)))return g0;const tr=/^(tree|cactus|crops_bamboo)/.test(i.n),r=(tr?((K.cir&&K.cir[0]?K.cir[0].r:.12)*1.25):(K.hx||.3)*.72)*i.s;if(r<.12)return g0;
+ let g=g0;for(let a=0;a<6;a++)g=Math.min(g,Hc(i.x+Math.cos(a*1.047)*r,i.z+Math.sin(a*1.047)*r));return Math.max(g-.04,g0-Math.min(1.6,Math.max(.12,(K.ch||1)*i.s*.5)))}
+function imat(i){if(!i.m){_e.set(i.rx||0,i.ry||0,i.rz||0,'YXZ');i.m=new THREE.Matrix4().compose(_p.set(i.x,(i.y||0)+(i.gy!==undefined?i.gy:(i.gy=groundMin(i))),i.z),_q.setFromEuler(_e),_s.setScalar(i.s))}return i.m}
 const PINE=['tree_pineTallA_detailed','tree_pineTallB_detailed','tree_pineRoundC','tree_pineDefaultA','tree_pineSmallA','tree_detailed','tree_oak','tree_fat','tree_default'],
  FALL=['tree_oak_fall','tree_detailed_fall','tree_default_fall','tree_thin_fall','tree_fat_fall','tree_oak_fall','tree_oak'],
  PALM=['tree_palm','tree_palmTall','tree_palmBend','tree_palmDetailedTall','tree_palmShort'],CACT=['cactus_short','cactus_tall','cactus_tall'],MUSH=['mushroom_redTall','mushroom_tanTall','mushroom_redTall','mushroom_red','mushroom_tan'],BAMB=['crops_bambooStageA','crops_bambooStageB','crops_bambooStageB'],
@@ -940,7 +947,7 @@ let cine=null,cineCam=null,cineYaw=0;
 const AF=(d=4.5,h=.22,y=1.5)=>({x:hero.position.x,z:hero.position.z,y,d,h,yaw:hero.rotation.y,spin:.03});
 const UIQ=[];
 function uiBusy(){return !!cine||!$('dlg').hidden||open}
-function scene(lines,done){if(uiBusy()){UIQ.push(()=>scene(lines,done));return}talk=true;for(const k in keys)keys[k]=false;jend();cine={L:lines,i:-1,done,tw:null,full:''};document.body.classList.add('cine');const c=$('cine');c.hidden=false;requestAnimationFrame(()=>c.classList.add('on'));cineNext()}
+function scene(lines,done){if(uiBusy()){UIQ.push(()=>scene(lines,done));return}talk=true;$('toast').classList.remove('on');for(const k in keys)keys[k]=false;jend();cine={L:lines,i:-1,done,tw:null,full:''};document.body.classList.add('cine');const c=$('cine');c.hidden=false;requestAnimationFrame(()=>c.classList.add('on'));cineNext()}
 function cineShow(l){const A=AVK[l.w]||['#3a2b5c','·'],av=$('cav');av.style.background=A[0];av.textContent=A[1];$('cwho').textContent=l.w;const p=$('ctxt');p.textContent='';cine.full=l.t;let k=0;clearInterval(cine.tw);cine.tw=null;
  if(ST.tx){p.textContent=l.t}else cine.tw=setInterval(()=>{k+=2;p.textContent=cine.full.slice(0,k);if(k%8===0)SFX.blip(l.w);if(k>=cine.full.length){clearInterval(cine.tw);cine.tw=null}},30);if(l.f){cineCam=l.f;cineYaw=0}if(l.fx)l.fx()}
 function cineNext(){if(!cine)return;if(cine.tw){clearInterval(cine.tw);cine.tw=null;$('ctxt').textContent=cine.full;return}cine.i++;if(cine.i>=cine.L.length){cineEnd();return}cineShow(cine.L[cine.i])}
@@ -1004,7 +1011,7 @@ function renderLog(){const n=order.length;pgC=pagesN();sevUpd();{const tb=dayBio
  $('memsum').textContent=noteOrder.length?noteOrder.length+'/'+MEM.length+' iz bulundu.':'Adada dedenin kazıdığı on taş var. Bulduklarını burada okuyabilirsin.';$('mems').innerHTML=noteOrder.map((v,k)=>'<li><strong>İz '+(k+1)+'</strong><span>'+MEM[k]+'</span></li>').join('');
  const pn=pagesN();$('pages').innerHTML=pn?PAGES.slice(0,pn).map((q,i)=>`<li><strong>Sayfa ${i+1}</strong><span>${q.t} ${q.a}${i<rev?' '+q.b:''}</span></li>`).join(''):'<li><strong>Henüz sayfa yok</strong><span>Kamplarda dedenin günlüğünden sayfalar bulabilirsin.</span></li>'}$('disc').textContent=n+'/'+SITES.length;$('logbar').style.width=(n/SITES.length*100)+'%';$('logsum').textContent=n?`${SITES.length} yerden ${n} tanesini keşfettin.`:'Henüz bir yer keşfetmedin. Pusulanın kırmızı ucunu izle.';
  $('log').innerHTML=order.slice().reverse().map(id=>{const s=SITES[id];return`<li><strong>${s.n}</strong><span>${BIO[biomeAt(s.x,s.z)].n} · ${s.d}</span></li>`}).join('');$('gems').textContent=got}
-let toastT;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
+let toastT;function toast(s){if(cine)return;const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
 let open=false,started=false;const panel=$('panel');
 function show(t){if(t==='ayla')renderGlide();if(t==='kamp')renderCamp();if(t==='gorev')renderQuests();if(t==='kisi')renderFolk();panel.querySelectorAll('.tab').forEach(e=>e.hidden=e.id!=='t-'+t);panel.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));if(t==='harita')drawBig()}
 let mapView='all',PIN=null;function drawBig(){const P=hero.position;mapView==='all'?drawMap($('bigmap'),0,0,272,1):drawMap($('bigmap'),P.x,P.z,70,1);$('unpin').hidden=!PIN}
