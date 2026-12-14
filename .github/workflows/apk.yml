@@ -2,6 +2,9 @@ name: APK derle
 
 on:
   push:
+    paths-ignore:
+      - 'kosu/**'
+      - '.github/workflows/kosu.yml'
   workflow_dispatch:
 
 permissions:
@@ -24,7 +27,7 @@ jobs:
         run: |
           chmod +x gradlew
           # Maven sunucusu bazen geçici olarak "çok fazla istek" (429) döner; üç kez dene.
-          for i in 1 2 3; do ./gradlew assembleDebug --no-daemon && break; [ $i = 3 ] && exit 1; echo "Yeniden deneniyor ($i)..."; sleep 30; done
+          for i in 1 2 3; do ./gradlew :app:assembleDebug --no-daemon && break; [ $i = 3 ] && exit 1; echo "Yeniden deneniyor ($i)..."; sleep 30; done
           cp app/build/outputs/apk/debug/app-debug.apk Ayla-Kayip-Ada.apk
 
       - name: APK'yı doğrula

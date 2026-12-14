@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.aylaruzgarkusu.kosu'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.aylaruzgarkusu.kosu'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // Sabit bir hata ayıklama anahtarı: yeni sürümler eskisinin üstüne kurulabilsin diye.
+    signingConfigs {
+        sabit {
+            storeFile file('kosu-debug.jks')
+            storePassword 'aylakosu'
+            keyAlias 'kosu'
+            keyPassword 'aylakosu'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.sabit
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.sabit
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
