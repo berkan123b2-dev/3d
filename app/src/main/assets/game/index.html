@@ -1331,12 +1331,13 @@ if(RG){S.add(RGG);const st=m(0x9a978a),dk=m(0x6c6a60),moss=m(0x4f8a3a),mos2=m(0x
  const c=Math.cos(RG.rot),s2=Math.sin(RG.rot);RG.col=[-1,1].map(sd=>({x:RG.x+sd*2.1*c,z:RG.z-sd*2.1*s2,r:.8,h:6}))}
 const GRET=(()=>{try{return localStorage.getItem('ayla-gate-ret')==='1'}catch(e){return false}})();let gRetDone=false;
 function enterGate(fromZ){RG.lock=1;const c=Math.cos(RG.rot),s2=Math.sin(RG.rot),ez=Math.sign(fromZ||1)*6.5,P=hero.position;P.x=RG.x+ez*s2;P.z=RG.z+ez*c;
- try{save();localStorage.setItem('ayla-gate-ret','1')}catch(e){}SFX.wind&&SFX.wind();noSave=true;const f=$('gatefx');f.hidden=false;requestAnimationFrame(()=>f.classList.add('on'));setTimeout(()=>{location.href='kosu.html'},700)}
+ try{save();localStorage.setItem('ayla-gate-ret','1')}catch(e){}SFX.wind&&SFX.wind();noSave=true;const f=$('gatefx');f.hidden=false;requestAnimationFrame(()=>f.classList.add('on'));setTimeout(()=>{location.href='kosu.html?gate=1'},700)}
 function gateTick(dt,t){if(!RG)return;const P=hero.position;
  if(RGF.disc){RGF.disc.rotation.z=-t*1.1;RGF.disc.material.opacity=.6+.15*Math.sin(t*2.3);for(const L of RGF.lv){L.a+=dt*L.s*1.6;const r=L.r*(1-((t*.3*L.s+L.y)%1)*.6);L.q.position.set(Math.cos(L.a)*r,3.35+Math.sin(L.a)*r*1.9,Math.sin(t+L.a)*.15);L.q.rotation.set(t*L.s,L.a,0)}}
  const dx=P.x-RG.x,dz=P.z-RG.z,c=Math.cos(RG.rot),s2=Math.sin(RG.rot),lx=dx*c-dz*s2,lz=dx*s2+dz*c,d=Math.hypot(dx,dz);
  if(started&&!cine&&GRET&&!gRetDone){gRetDone=true;yaw=Math.atan2(P.x-RG.x,P.z-RG.z);hero.rotation.y=Math.atan2(RG.x-P.x,RG.z-P.z);try{localStorage.removeItem('ayla-gate-ret')}catch(e){}let best=0;try{best=(JSON.parse(localStorage.getItem('ayla-ruzgar-kosusu-v1')||'{}').best)|0}catch(e){}
-  setTimeout(()=>say('Kapıdan geri döndük! Kor hâlâ nefes nefese.'+(best?' Orman Koşusu rekorumuz: '+best+'.':'')),600)}
+  let loot=0;try{loot=Math.max(0,+localStorage.getItem('ayla-gate-loot')||0)}catch(e){}const bonus=Math.floor(loot/10);if(bonus>0){try{localStorage.setItem('ayla-gate-loot',String(loot%10))}catch(e){}setTimeout(()=>{addGems(bonus);save();toast('Ormandan +'+bonus+' kristal getirdin')},900)}
+  setTimeout(()=>{say('Kapıdan geri döndük! Kor hâlâ nefes nefese.'+(bonus?' Yanımızda '+bonus+' kristal var.':'')+(best?' Orman Koşusu rekorumuz: '+best+'.':''));save()},600)}
  if(started&&!cine&&!talk&&!open&&!BOSS.on){
   if(d<15&&!flags.og){flags.og=1;save();toast('Yeni yer: Orman Kapısı');say('Bu taş kemerin içinde rüzgâr uğulduyor… Kor kulaklarını dikti. İçinden geçersem nereye çıkarım?')}
   if(!RG.lock&&RG.pz!==undefined&&Math.abs(lx)<1.5&&Math.abs(lz)<1.4&&P.y<3&&Math.sign(lz)!==Math.sign(RG.pz)&&RG.pz!==0)enterGate(RG.pz)}
