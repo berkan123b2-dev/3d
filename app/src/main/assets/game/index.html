@@ -237,6 +237,10 @@ body.cine .hud,body.cine .tr,body.cine .ql,body.cine #joy,body.cine .br,body.cin
         <button id="shk" class="pill" type="button" aria-pressed="true">Sarsıntı ve parlama: açık</button>
         <button id="txs" class="pill" type="button">Konuşma metni: akan</button>
       </div>
+      <h3 class="sh">Mini oyun</h3>
+      <div class="set">
+        <button id="grun" class="pill run" type="button">🦊 Orman Koşusu'na geç</button>
+      </div>
       <h3 class="sh">Kayıt</h3>
       <div class="set">
         <button id="newisle" class="pill" type="button" hidden>Yeni bir adaya yelken aç</button>
@@ -262,6 +266,7 @@ body.cine .hud,body.cine .tr,body.cine .ql,body.cine #joy,body.cine .br,body.cin
   <button id="play" type="button" disabled>Ada yükleniyor…</button>
   <p id="tprog" hidden></p>
   <div class="tbtns"><button id="tnew" class="pill" type="button" hidden>Yeni oyun</button><button id="tset" class="pill" type="button" hidden>Ayarlar</button></div>
+  <button id="trun" class="pill run" type="button" hidden>🦊 Orman Koşusu <small>Kor'la sonsuz koşu</small></button>
 </div>
 
 <style>
@@ -371,6 +376,9 @@ body.boss .hud>div:nth-child(2)>div:not(.oil):not(#hp){display:none}
 }
 #title{overflow-y:auto;place-content:safe center}
 @media (orientation:landscape) and (max-height:460px){#title{gap:8px;padding:10px}#hook{display:none}#title h1{font-size:min(10vw,15vh)}#play{min-height:54px;font-size:21px}#title .sub{font-size:16px}}
+
+.pill.run{background:linear-gradient(#ffa45c,#e0702a);color:#1b1230;display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:8px 18px;min-height:48px;margin-top:4px}
+.pill.run small{font-family:Fredoka,sans-serif;font-weight:600;font-size:12px;opacity:.85}
 </style>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
@@ -1922,11 +1930,14 @@ function ready(){if(booted)return;booted=true;trimShadows(hero);trimShadows(FOX.
  fogUpd();hpDraw();sevUpd();$('gfx').textContent='Grafik: '+GQN[GQ];for(const id in cq){const S2=cq[id];if(S2.tp){const n=NPCk('t');if(n){n.x=S2.tp[0];n.z=S2.tp[1];n.g.position.set(n.x,Hc(n.x,n.z),n.z)}}if(!S2.done)cqPrep(id)}cqLine();$('quest').textContent=qLast=questText();$('newisle').hidden=!ended;if(oil<=0){w0=1;M.glow.emissiveIntensity=.05}
  const pn=pagesN();if(cont&&pn>rev)$('hook').textContent='Dedemin günlüğü, sayfa '+pn+': “'+PAGES[pn-1].a+'”';
  const b=$('play');b.disabled=false;b.textContent=cont?'Devam et':'Oyna';b.focus();
- $('tset').hidden=false;$('tnew').hidden=!cont;if(cont){const tp=$('tprog');tp.hidden=false;tp.textContent='Bölüm '+chap+' · '+CHAP[chap-1]+' · '+order.length+'/'+SITES.length+' keşif · '+got+' kristal'}}
+ $('tset').hidden=false;$('trun').hidden=false;$('tnew').hidden=!cont;if(cont){const tp=$('tprog');tp.hidden=false;tp.textContent='Bölüm '+chap+' · '+CHAP[chap-1]+' · '+order.length+'/'+SITES.length+' keşif · '+got+' kristal'}}
 function fail(){retry=true;const b=$('play');b.disabled=false;b.textContent='Yüklenemedi – tekrar dene'}
 function loadKit(){const b=$('play');b.disabled=true;b.textContent='Ada yükleniyor…';if(!THREE.GLTFLoader){fail();return}const L=new THREE.GLTFLoader();
  (window.KIT_DATA?Promise.resolve(window.KIT_DATA):fetch('kit.json').then(r=>{if(!r.ok)throw 0;return r.json()})).then(d=>Promise.all(NAMES.map(k=>new Promise(res=>{try{const bin=atob(d[k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   L.parse(u.buffer,'',g=>{prep(k,g.scene);res()},()=>res())}catch(e){res()}})))).then(()=>{Object.keys(KIT).length?ready():fail()}).catch(fail)}
+/* Orman Koşusu: aynı uygulamadaki ayrı sayfa; ilerleme kaydedilip geçilir, dönüşte kaldığın yerden devam edersin */
+function goRun(){try{save()}catch(e){}location.href='kosu.html'}
+$('trun').addEventListener('click',goRun);$('grun').addEventListener('click',goRun);
 $('tset').addEventListener('click',()=>{document.body.classList.add('pre');$('close').textContent='◀ Geri';$('title').hidden=true;openPanel('ayar')});
 let tnw=0;$('tnew').addEventListener('click',e=>{if(!tnw){tnw=1;e.currentTarget.textContent='Emin misin? Kayıt silinir';setTimeout(()=>{tnw=0;$('tnew').textContent='Yeni oyun'},3500);return}
  tnw=0;rs=1;$('reset').click();$('tnew').hidden=true;$('tprog').hidden=true;$('play').textContent='Oyna';$('play').click()});

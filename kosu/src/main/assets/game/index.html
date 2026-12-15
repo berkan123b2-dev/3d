@@ -109,6 +109,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   <button id="play" class="btn go" type="button">Koş!</button>
   <div class="row"><button id="bshop" class="btn" type="button">Mağaza</button><button id="bmis" class="btn" type="button">Görevler</button></div>
   <button id="bset" class="btn" type="button">Ayarlar</button>
+  <button id="bada" class="btn" type="button" hidden>◀ Kayıp Ada'ya dön</button>
  </div>
 </div>
 
@@ -484,7 +485,7 @@ function placePlat(L,D,len,ramp){const o=getObj('plat',mkPlat),u=o.userData;o.po
  if(ramp){u.c.scale.y=len-RAMP+.6;u.c.position.z=-(RAMP-.6)-(len-RAMP+.6)/2;u.e1.position.z=-(RAMP-.6)+.02}return addOb({t:'plat',L,D,len,ramp,h:PLAT_TOP,obj:o,key:'plat'})}
 function placeGap(D,len){const o=getObj('gap',mkGap),u=o.userData;o.position.set(0,0,-D-len/2);u.a.scale.z=len;u.ed[0].position.z=len/2+.45;u.ed[1].position.z=-len/2-.45;u.bk[0].position.z=len/2-.3;u.bk[1].position.z=-len/2+.3;return addOb({t:'gap',L:-1,D,len,obj:o,key:'gap'})}
 function gemLine(L,D,n,yy=1,sp=2.3){for(let i=0;i<n;i++)GEMS.push({x:laneX(L),D:D+i*sp,y:yy,on:1,f:0})}
-function gemArc(L,D,len){const n=7;for(let i=0;i<n;i++){const k=i/(n-1);GEMS.push({x:laneX(L),D:D-len/2+k*len,y:1+Math.sin(k*Math.PI)*1.6,on:1,f:0})}}
+function gemArc(L,D,len){const n=7;for(let i=0;i<n;i++){const k=i/(n-1);GEMS.push({x:laneX(L),D:D-len/2+k*len,y:1+Math.sin(k*Math.PI)*1.2,on:1,f:0})}}
 function busy(L,D){return OB.some(o=>(o.L===L||o.L===-1)&&D>o.D-3&&D<o.D+(o.t==='plat'||o.t==='gap'?o.len:0)+3)}
 const TUT=[{t:'lane',p:'Sola kaydır',s:'ya da sağa: şerit değiştir',h:'l'},{t:'jump',p:'Yukarı kaydır',s:'zıpla',h:'u'},{t:'slide',p:'Aşağı kaydır',s:'eğil ve kay',h:'d'},{t:'glide',p:'Havada yukarı kaydır',s:'kanadını aç, dereyi süzülerek geç',h:'u'}];
 let tut=null;
@@ -655,13 +656,13 @@ function resumeGame(){if(state!=='paused')return;state='run';show(null);$('hud')
 function act(a){doAct(a)}
 function doAct(a){if(state!=='run')return;
  if(a==='l'||a==='r'){const nl=laneT+(a==='l'?-1:1);if(nl<0||nl>2){SFX.bump();return}laneT=nl;SFX.lane();stat('lane');void 0}
- else if(a==='u'){if(flyT>0)return;if(grounded||coyote>0){vy=slideT>0?11.5:12.5;grounded=false;coyote=0;slideT=0;glideUsed=false;SFX.jump();stat('jump');void 0}
+ else if(a==='u'){if(flyT>0)return;if(grounded||coyote>0){vy=slideT>0?10.2:11;grounded=false;coyote=0;slideT=0;glideUsed=false;SFX.jump();stat('jump');void 0}
   else if(!glideUsed&&glideT<=0){glideT=1.75;glideUsed=true;vy=Math.max(vy,1.2);SFX.glide();stat('glide');void 0}}
  else if(a==='d'){if(flyT>0)return;if(!grounded){vy=-30;glideT=0;queuedSlide=true}else{if(slideT<=0){SFX.slide();stat('slide')}slideT=.72}void 0}}
 let tStart=null;
 cv.addEventListener('pointerdown',e=>{tStart={x:e.clientX,y:e.clientY,id:e.pointerId}});
 cv.addEventListener('pointermove',e=>{if(!tStart||e.pointerId!==tStart.id)return;const dx=e.clientX-tStart.x,dy=e.clientY-tStart.y,th=Math.max(22,Math.min(innerWidth,innerHeight)*.045);
- if(Math.hypot(dx,dy)<th)return;act(Math.abs(dx)>Math.abs(dy)?(dx<0?'l':'r'):(dy<0?'u':'d'));tStart={x:e.clientX,y:e.clientY,id:e.pointerId}});
+ if(Math.hypot(dx,dy)<th)return;const ax=Math.abs(dx),ay=Math.abs(dy);if(ax<ay&&ay<ax*1.3)return;act(ax>=ay?(dx<0?'l':'r'):(dy<0?'u':'d'));tStart={x:e.clientX,y:e.clientY,id:e.pointerId}});
 const endT=()=>{tStart=null};cv.addEventListener('pointerup',endT);cv.addEventListener('pointercancel',endT);
 addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key;
  if(k==='ArrowLeft'||k==='a'||k==='A')act('l');else if(k==='ArrowRight'||k==='d'||k==='D')act('r');else if(k==='ArrowUp'||k==='w'||k==='W'||k===' ')act('u');else if(k==='ArrowDown'||k==='s'||k==='S')act('d');
@@ -767,7 +768,7 @@ function heroAnim(dt){const run=state==='run'||state==='title',air=!grounded&&fl
  else if(air){const up=vy>0;L(legL,up?-1.15:-.4);L(shinL,up?1.5:.5);L(legR,up?.2:.3);L(shinR,up?1.0:.3);L(armL,up?-2.3:-1.1);L(armR,up?-.4:-1.4);L(foreL,-.5);L(foreR,-.5);L(body,up?.05:.2);armL.rotation.z=-.3;armR.rotation.z=.3;body.position.y*=.7}
  else{const hipA=1.0,kneeA=1.45;legL.rotation.x=sn*hipA-.1;legR.rotation.x=-sn*hipA-.1;shinL.rotation.x=Math.max(0,-cs)*kneeA+.15;shinR.rotation.x=Math.max(0,cs)*kneeA+.15;
   armL.rotation.x=-.3+sn*.9;armR.rotation.x=-.3-sn*.9;foreL.rotation.x=-1.3;foreR.rotation.x=-1.3;armL.rotation.z=-.12;armR.rotation.z=.12;
-  body.rotation.x+=(.28-body.rotation.x)*Math.min(1,dt*12);body.position.y=Math.abs(cs)*.09;body.rotation.y=sn*.12}
+  body.rotation.x+=(.28-body.rotation.x)*Math.min(1,dt*12);body.position.y=Math.abs(cs)*.06;body.rotation.y=sn*.12}
  if(stumT>0)body.rotation.z=Math.sin(tNow*40)*.15*stumT;else body.rotation.z*=.8;
  tail.rotation.x=-.3-Math.abs(sn)*.3;
  wing.visible=state!=='title'&&(flyT>0||glideT>0)}
@@ -778,7 +779,7 @@ const exM=new THREE.MeshBasicMaterial({color:0xffd45e}),EX=grp(FOX.g,0,1.25,.3);
 const foxGlow=add(FOX.g,Sph(.75,14,10),new THREE.MeshBasicMaterial({color:0xff9a3d,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false}),0,.45,0,false);foxGlow.visible=false;
 function bark(n=2){FX.barkT=.9;SFX.bark(n)}
 function foxAnim(dt){const f=FOX;f.g.visible=state!=='load';if(!f.g.visible)return;
- if(state==='title'){f.g.scale.setScalar(1);f.g.position.set(px+1.25,Math.abs(Math.sin(phase*.9))*.22,-.6);f.g.rotation.set(0,Math.PI,0);f.legs.forEach((l,i)=>{l.rotation.x=Math.sin(phase*.9+(i%2?Math.PI:0)+(i>1?.6:0))*.9});f.tail.rotation.x=-.2+Math.sin(phase*.9)*.15;EX.visible=false;foxGlow.visible=false;FX.x=px+.72;FX.y=0;FX.k=0;FX.ride=0;return}
+ if(state==='title'){f.g.scale.setScalar(1);f.g.position.set(px+1.25,Math.abs(Math.sin(phase*.9))*.08,-.6);f.g.rotation.set(0,Math.PI,0);f.legs.forEach((l,i)=>{l.rotation.x=Math.sin(phase*.9+(i%2?Math.PI:0)+(i>1?.6:0))*.9});f.tail.rotation.x=-.2+Math.sin(phase*.9)*.15;EX.visible=false;foxGlow.visible=false;FX.x=px+.72;FX.y=0;FX.k=0;FX.ride=0;return}
  const mag=magT>0,D=dist-(mag?-1.4:1.6),side=px<=.01?1:-1,tx=px+side*(mag?1.6:.72);
  FX.x+=(tx-FX.x)*Math.min(1,dt*9);const fl=Math.max(0,Math.min(2,Math.round(FX.x/LW)+1));let g=groundAt(fl,D);
  const gapNear=OB.some(o=>o.t==='gap'&&D>o.D-2.5&&D<o.D+o.len+.6);
@@ -786,9 +787,9 @@ function foxAnim(dt){const f=FOX;f.g.visible=state!=='load';if(!f.g.visible)retu
  FX.k+=((FX.ride?1:0)-FX.k)*Math.min(1,dt*7);
  if(g<-50)g=0;
  if(FX.air){FX.vy-=30*dt;FX.y+=FX.vy*dt;if(FX.y<=g){FX.y=g;FX.air=0;FX.vy=0}}
- else{const low=state==='run'&&OB.find(o=>o.t==='low'&&o.L===fl&&o.D-D>0&&o.D-D<speed*.17+.7);if(low){FX.vy=9.2;FX.air=1}else FX.y+=(g-FX.y)*Math.min(1,dt*14)}
+ else{const low=state==='run'&&OB.find(o=>o.t==='low'&&o.L===fl&&o.D-D>0&&o.D-D<speed*.17+.7);if(low){FX.vy=7.2;FX.air=1}else FX.y+=(g-FX.y)*Math.min(1,dt*14)}
  const k=FX.k,rz=mag?-1.4:1.6,bx=px,by=y+1.12,bz=.46;
- f.g.position.set(FX.x+(bx-FX.x)*k,FX.y+(by-FX.y)*k+Math.sin(Math.min(1,Math.max(0,k))*Math.PI)*.7+(k<.5&&!FX.air?Math.abs(Math.sin(phase*.9))*.2:0),rz+(bz-rz)*k);
+ f.g.position.set(FX.x+(bx-FX.x)*k,FX.y+(by-FX.y)*k+Math.sin(Math.min(1,Math.max(0,k))*Math.PI)*.7+(k<.5&&!FX.air?Math.abs(Math.sin(phase*.9))*.08:0),rz+(bz-rz)*k);
  f.g.scale.setScalar(1-.42*k);f.g.rotation.set(FX.air?-.25:0,Math.PI,0);
  if(state==='dying'||state==='over'){f.legs.forEach(l=>l.rotation.x*=.8);f.h.rotation.x=.4;f.tail.rotation.x=.3}
  else if(k>.5){f.legs.forEach((l,i)=>{l.rotation.x+=((i<2?-1.1:1.1)-l.rotation.x)*.3});f.tail.rotation.x=.6;f.h.rotation.x=Math.sin(tNow*3)*.1}
@@ -855,7 +856,9 @@ $('sGfx').onclick=()=>{SAVE.set.gq=(SAVE.set.gq+1)%3;save();applyGQ();renderSets
 /* ---------- Android kabuğu ---------- */
 window.__appPause=()=>{if(state==='run')pauseGame();save();if(AC&&AC.state==='running')AC.suspend()};
 window.__appResume=()=>{if(AC&&AC.state==='suspended')AC.resume();last=performance.now()};
-window.__appBack=()=>{if(state==='run'){pauseGame();return 1}if(state==='paused'){resumeGame();return 1}for(const s of['shop','mis','sets'])if(!$(s).hidden){document.querySelector('#'+s+' .back').click();return 1}if(state==='over'){goTitle();return 1}return 0};
+const EMBED=!!window.EMBED_ADA;function toAda(){save();location.href='index.html'}
+if(EMBED){$('bada').hidden=false;$('bada').onclick=toAda}
+window.__appBack=()=>{if(state==='run'){pauseGame();return 1}if(state==='paused'){resumeGame();return 1}for(const s of['shop','mis','sets'])if(!$(s).hidden){document.querySelector('#'+s+' .back').click();return 1}if(state==='over'){goTitle();return 1}if(EMBED){toAda();return 1}return 0};
 /*TESTHOOK*/
 
 /* ---------- yükleme ---------- */
