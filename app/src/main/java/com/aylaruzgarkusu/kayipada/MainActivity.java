@@ -7,6 +7,9 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.speech.tts.TextToSpeech;
+import android.webkit.JavascriptInterface;
+import java.util.Locale;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -18,6 +21,20 @@ import android.webkit.WebViewClient;
  */
 public class MainActivity extends Activity {
     private WebView web;
+    private TextToSpeech tts;
+    private volatile boolean ttsOk = false;
+
+    /** Oyundaki karakterlerin repliklerini telefonun Türkçe ses motoruyla okur (Ayarlar > Seslendirme). */
+    public class SesKoprusu {
+        @JavascriptInterface public boolean ok() { return ttsOk; }
+        @JavascriptInterface public void speak(String text, float pitch, float rate) {
+            if (!ttsOk || tts == null) return;
+            tts.setPitch(pitch);
+            tts.setSpeechRate(rate);
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ayla");
+        }
+        @JavascriptInterface public void stop() { if (tts != null) tts.stop(); }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -37,6 +54,13 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);            // file:///android_asset/ içeriği
         s.setMediaPlaybackRequiresUserGesture(false);
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS && tts != null) {
+                int r = tts.setLanguage(new Locale("tr", "TR"));
+                ttsOk = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
+            }
+        });
+        web.addJavascriptInterface(new SesKoprusu(), "AylaTTS");
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
         setContentView(web);
@@ -77,6 +101,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         // Oyunu kaydet, sesi durdur, sonra WebView'i dondur (pil için).
+        if (tts != null) tts.stop();
         web.evaluateJavascript("window.__appPause&&window.__appPause()", null);
         web.onPause();
         web.pauseTimers();
@@ -108,6 +133,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (tts != null) { tts.shutdown(); tts = null; }
         if (web != null) {
             web.destroy();
             web = null;

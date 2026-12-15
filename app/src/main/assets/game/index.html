@@ -221,6 +221,7 @@ body.cine .hud,body.cine .tr,body.cine .ql,body.cine #joy,body.cine .br,body.cin
       <div class="set">
         <button id="snd" class="pill" type="button" aria-pressed="true">Ses: açık</button>
         <button id="musb" class="pill" type="button" aria-pressed="true">Müzik: açık</button>
+        <button id="vob" class="pill" type="button">Seslendirme: Mırıltı</button>
       </div>
       <label class="rng"><span>Müzik düzeyi <b id="vmv">100</b></span><input id="vm" type="range" min="0" max="100" step="5" value="100"></label>
       <label class="rng"><span>Efekt düzeyi <b id="vsv">100</b></span><input id="vs" type="range" min="0" max="100" step="5" value="100"></label>
@@ -388,7 +389,7 @@ const stage=$('stage'),cv=$('cv');
 const KEY='ayla-kayip-ada-v1';let SAVE0=null;try{SAVE0=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const SEED=(SAVE0&&SAVE0.seed|0)||0;
 const STK='ayla-ayar-v1',ST=(()=>{let r=null;try{r=JSON.parse(localStorage.getItem(STK))}catch(e){}if(!r||typeof r!=='object'||Array.isArray(r))r={};
- const v01=(v,d)=>typeof v==='number'&&isFinite(v)?Math.min(1,Math.max(0,v)):d;return{vm:v01(r.vm,1),vs:v01(r.vs,1),ts:[0,1,2].includes(r.ts)?r.ts:0,sh:r.sh===0?0:1,tx:r.tx===1?1:0,fps:r.fps===1?1:0}})();
+ const v01=(v,d)=>typeof v==='number'&&isFinite(v)?Math.min(1,Math.max(0,v)):d;return{vm:v01(r.vm,1),vs:v01(r.vs,1),ts:[0,1,2].includes(r.ts)?r.ts:0,sh:r.sh===0?0:1,tx:r.tx===1?1:0,fps:r.fps===1?1:0,vo:[0,1,2].includes(r.vo)?r.vo:1}})();
 function stSave(){try{localStorage.setItem(STK,JSON.stringify(ST))}catch(e){}}
 /* grafik kalitesi: 0 yüksek, 1 orta, 2 düşük */
 let GQ=SAVE0&&[0,1,2].includes(SAVE0.gq)?SAVE0.gq:0;const DPR=window.devicePixelRatio||1,GPR=g=>[Math.min(DPR,2),Math.min(DPR,1.5),1][g];
@@ -973,6 +974,8 @@ function applyGQ(g){GQ=g;pr=GPR(g);R.setPixelRatio(pr);size();sun.castShadow=g<2
 $('gfx').addEventListener('click',()=>{applyGQ((GQ+1)%3);save();toast('Grafik: '+GQN[GQ])});
 function setMus(v){musicOn=v;$('musb').textContent=v?'Müzik: açık':'Müzik: kapalı';$('musb').setAttribute('aria-pressed',v)}
 $('musb').addEventListener('click',()=>{initAudio();setMus(!musicOn);save()});
+const VON=['kapalı','Mırıltı','Türkçe okuma'];function voApply(){$('vob').textContent='Seslendirme: '+VON[ST.vo]}
+$('vob').addEventListener('click',()=>{initAudio();let n=(ST.vo+1)%3;if(n===2&&!ttsOK()){n=0;toast('Bu cihazda Türkçe okuma bulunamadı')}ST.vo=n;stSave();voApply();vStop();if(n)setTimeout(()=>voLine('Ayla','Merhaba! Ben Ayla, bu da Kor.',false),120)});voApply();
 /* FPS göstergesi: gerçek telefonda bölge bölge ölçüm */
 const FPSB={};let fpsF=0,fpsAcc=0,fpsMin=1e9;
 function fpsRep(){const e=$('fpsrep'),k=Object.keys(FPSB).filter(b=>FPSB[b].t>2);e.hidden=!ST.fps||!k.length;if(e.hidden)return;e.textContent='Bölge ölçümleri (ortalama / en düşük FPS): '+k.map(b=>{const v=FPSB[b];return BIO[b].n+' '+Math.round(v.f/v.t)+' / '+Math.round(v.lo)}).join(' · ')+' — Grafik: '+GQN[GQ]}
@@ -1059,7 +1062,30 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 function addGems(n){got+=n;$('gems').textContent=got;pop('gems')}
 function dailyTick(s){if(daily.d!==today())daily={d:today(),n:0,done:false};if(biomeAt(s.x,s.z)===dayBio()&&!daily.done){daily.n++;if(daily.n>=2){daily.done=true;addGems(10);toast('Günün hedefi tamam! +10 kristal')}}}
 const AVK={Nilüfer:['#6a9ad8','N'],Ozan:['#3a6a8a','O'],Efe:['#e0702a','E'],Elif:['#8a5ab0','E'],Kıvılcım:['#ff9a3d','K'],Ayla:['#ff8a3d','A'],Dedem:['#a58a52','H'],'Yedinci baş':['#a58a52','H'],Kor:['#e07a2a','K'],Mercan:['#b06fd0','M'],Baran:['#5a8fd0','B'],'Seher Nine':['#e0b23a','S'],Defne:['#6fbf7a','D'],'Demir Usta':['#9aa4b0','D'],Tosun:['#8fb86a','T'],Yosun:['#7fb89a','Y']};
-let capT;function say(txt,who='Ayla'){const c=$('cap');c.textContent='';const A=AVK[who];if(A){const i=document.createElement('i');i.className='av';i.style.background=A[0];i.textContent=A[1];c.append(i)}const b=document.createElement('b');b.textContent=who+': ';c.append(b,txt);c.classList.add('on');capWho=who;
+/* ---- karakter sesleri ----
+   Mırıltı: her karakterin kendi perdesi ve ses rengiyle, yazılan her ünlüde kısa bir hece (Türkçe ünlülerin formantlarıyla).
+   Türkçe okuma: telefonun Türkçe ses motoru (uygulamada) ya da tarayıcının konuşma sentezi; her karakter farklı perde ve hızda. */
+const VP={Ayla:{f:262,t:1,r:1},Dedem:{f:116,t:.8,r:.8},'Yedinci baş':{f:116,t:.8,r:.8},Kor:{fox:1,f:820},Kıvılcım:{fox:1,f:1150},Nilüfer:{f:305,t:1.08,r:1.05},Ozan:{f:96,t:.72,r:.85},Efe:{f:385,t:1.2,r:1.25},Elif:{f:232,t:.95,r:.95},
+ Mercan:{f:285,t:1.05,r:1.05},Baran:{f:132,t:.82,r:1},'Seher Nine':{f:205,t:.88,r:.78},Defne:{f:272,t:1.02,r:1.1},'Demir Usta':{f:90,t:.7,r:.85},Tosun:{f:150,t:.85,r:1.15},Yosun:{f:220,t:.95,r:.88}};
+const FMT={a:[800,1250],e:[520,1900],ı:[420,1450],i:[300,2300],o:[520,880],ö:[460,1600],u:[350,820],ü:[300,1700]};
+const vProf=w=>VP[w]||{f:140+((w||'?').charCodeAt(0)*13)%170,t:1,r:1};
+let vLast=0;
+function syl(w,v){if(!AC||muted||ST.vo!==1)return;const P=vProf(w),now=AC.currentTime;if(now-vLast<.075/(P.r||1))return;vLast=now;
+ if(P.fox){tone(P.f*(1+Math.random()*.25),0,.07,.035,'triangle',P.f*.75);return}
+ const F=FMT[v]||FMT.a,dur=.09/(P.r||1),f0=P.f*(1+(Math.random()-.5)*.14),o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f0*1.05,now);o.frequency.linearRampToValueAtTime(f0*.95,now+dur);
+ g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.07,now+.012);g.gain.exponentialRampToValueAtTime(.0005,now+dur);
+ for(const[fq,q,k]of[[F[0]*P.t,5,1],[F[1]*P.t,8,.55]]){const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=fq;b.Q.value=q;const bg=AC.createGain();bg.gain.value=k*3.2;o.connect(b);b.connect(bg);bg.connect(g)}
+ g.connect(sfxBus);o.start(now);o.stop(now+dur+.03)}
+let murT=[];function murmur(w,txt){murT.forEach(clearTimeout);murT=[];if(ST.vo!==1||/^\s*\(/.test(txt))return;const vs=[...txt.toLocaleLowerCase('tr')].filter(c=>FMT[c]).slice(0,14),r=vProf(w).r||1;vs.forEach((v,i)=>murT.push(setTimeout(()=>syl(w,v),i*95/r)))}
+const ttsOK=()=>{try{if(window.AylaTTS&&window.AylaTTS.ok())return true}catch(e){}return 'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'};
+let trVoice=null;function pickVoice(){try{const vs=speechSynthesis.getVoices();trVoice=vs.find(v=>/^tr/i.test(v.lang))||null}catch(e){}}
+if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
+function vStop(){murT.forEach(clearTimeout);murT=[];try{if(window.AylaTTS)window.AylaTTS.stop();else if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}}
+function speakLine(w,txt){if(ST.vo!==2||muted)return;const P=vProf(w),clean=txt.replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();vStop();
+ if(!clean){if(P.fox&&SFX.yip)SFX.yip();return}const pitch=Math.max(.5,Math.min(1.9,P.f/235)),rate=Math.max(.7,Math.min(1.35,(P.r||1)*1.02));
+ try{if(window.AylaTTS&&window.AylaTTS.ok()){window.AylaTTS.speak(clean,pitch,rate);return}if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(clean);u.lang='tr-TR';if(trVoice)u.voice=trVoice;u.pitch=pitch;u.rate=rate;u.volume=Math.min(1,ST.vs*1.1);speechSynthesis.speak(u)}}catch(e){}}
+function voLine(w,txt,typed){if(ST.vo===2)speakLine(w,txt);else if(ST.vo===1&&!typed)murmur(w,txt);else if(ST.vo===1&&/^\s*\(/.test(txt)&&vProf(w).fox&&SFX.yip)SFX.yip()}
+let capT;function say(txt,who='Ayla'){voLine(who,txt,false);const c=$('cap');c.textContent='';const A=AVK[who];if(A){const i=document.createElement('i');i.className='av';i.style.background=A[0];i.textContent=A[1];c.append(i)}const b=document.createElement('b');b.textContent=who+': ';c.append(b,txt);c.classList.add('on');capWho=who;
  const du=Math.min(7500,1400+txt.length*52)*(shNear||BOSS.on?.8:1);capEnd=performance.now()+du;clearTimeout(capT);capT=setTimeout(()=>c.classList.remove('on'),du)}
 function dialog(title,text,btns){if(cine){UIQ.push(()=>dialog(title,text,btns));return}talk=true;for(const k in keys)keys[k]=false;jend();$('dlgt').textContent=title;{const k=Object.keys(AVK).find(q=>title.startsWith(q)),av=$('dlgav');av.hidden=!k;if(k){av.style.background=AVK[k][0];av.textContent=AVK[k][1]}}$('dlgp').textContent=text;const box=$('dlgb');box.textContent='';
  btns.forEach(([l,fn])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.addEventListener('click',()=>{talk=false;$('dlg').hidden=true;fn&&fn();if(!talk)talkN=null});box.append(b)});$('dlg').hidden=false;box.firstChild.focus()}
@@ -1069,10 +1095,10 @@ const AF=(d=4.5,h=.22,y=1.5)=>({x:hero.position.x,z:hero.position.z,y,d,h,yaw:he
 const UIQ=[];
 function uiBusy(){return !!cine||!$('dlg').hidden||open}
 function scene(lines,done){if(uiBusy()){UIQ.push(()=>scene(lines,done));return}talk=true;$('toast').classList.remove('on');for(const k in keys)keys[k]=false;jend();cine={L:lines,i:-1,done,tw:null,full:''};document.body.classList.add('cine');const c=$('cine');c.hidden=false;requestAnimationFrame(()=>c.classList.add('on'));cineNext()}
-function cineShow(l){const A=AVK[l.w]||['#3a2b5c','·'],av=$('cav');av.style.background=A[0];av.textContent=A[1];$('cwho').textContent=l.w;const p=$('ctxt');p.textContent='';cine.full=l.t;let k=0;clearInterval(cine.tw);cine.tw=null;
- if(ST.tx){p.textContent=l.t}else cine.tw=setInterval(()=>{k+=2;p.textContent=cine.full.slice(0,k);if(k%8===0)SFX.blip(l.w);if(k>=cine.full.length){clearInterval(cine.tw);cine.tw=null}},30);if(l.f){cineCam=l.f;cineYaw=0}if(l.fx)l.fx()}
+function cineShow(l){const A=AVK[l.w]||['#3a2b5c','·'],av=$('cav');av.style.background=A[0];av.textContent=A[1];$('cwho').textContent=l.w;const p=$('ctxt');p.textContent='';cine.full=l.t;let k=0;clearInterval(cine.tw);cine.tw=null;vStop();voLine(l.w,l.t,!ST.tx);const narr=/^\s*\(/.test(l.t);
+ if(ST.tx){p.textContent=l.t}else cine.tw=setInterval(()=>{k+=2;p.textContent=cine.full.slice(0,k);if(ST.vo===1&&!narr){const v=[...cine.full.slice(k-2,k).toLocaleLowerCase('tr')].find(c=>FMT[c]);if(v)syl(l.w,v)}else if(ST.vo===0&&k%8===0)SFX.blip(l.w);if(k>=cine.full.length){clearInterval(cine.tw);cine.tw=null}},30);if(l.f){cineCam=l.f;cineYaw=0}if(l.fx)l.fx()}
 function cineNext(){if(!cine)return;if(cine.tw){clearInterval(cine.tw);cine.tw=null;$('ctxt').textContent=cine.full;return}cine.i++;if(cine.i>=cine.L.length){cineEnd();return}cineShow(cine.L[cine.i])}
-function cineEnd(){if(!cine)return;const d=cine.done;clearInterval(cine.tw);cine=null;cineCam=null;$('cine').classList.remove('on');document.body.classList.remove('cine');setTimeout(()=>{if(!cine)$('cine').hidden=true},500);talk=false;talkN=null;d&&d()}
+function cineEnd(){if(!cine)return;vStop();const d=cine.done;clearInterval(cine.tw);cine=null;cineCam=null;$('cine').classList.remove('on');document.body.classList.remove('cine');setTimeout(()=>{if(!cine)$('cine').hidden=true},500);talk=false;talkN=null;d&&d()}
 $('cine').addEventListener('click',e=>{initAudio();if(e.target.id==='cskip')cineEnd();else cineNext()});
 const REACT=['','Gölgeler… bitmiş yerler. Ben haritayı açtıkça onlar çoğalıyor mu?','Bekçiler kâşifmiş. Altı kişi. Ve biri “yedi” demiş…',()=>met.f?'Dizleri ağırlaşıyormuş. Defne de aynısını söylemişti. Dedem taşa dönüyordu.':'Dizleri ağırlaşıyormuş… Bu bir yorgunluk değil. Bir şey onu değiştiriyordu.','Kapıyı açmamış. Merkeze yürümüş. Dede… ne yaptın?','Bu sayfayı Seher yazmış. Dedem artık kalem tutamıyormuş.'];
 const nearHead=()=>{let b=null,bd=1e9;for(const q of OF('head')){const d=Math.hypot(q.x-hero.position.x,q.z-hero.position.z);if(d<bd){bd=d;b=q}}return bd<90?b:null};
