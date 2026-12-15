@@ -1058,7 +1058,7 @@ function drawMap(c,cx,cz,half,big){const g=c.getContext('2d'),W=c.width,k=W/(2*h
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},dayBio=()=>{const d=new Date();return(d.getMonth()*31+d.getDate())%BIO.length};
 function addGems(n){got+=n;$('gems').textContent=got;pop('gems')}
 function dailyTick(s){if(daily.d!==today())daily={d:today(),n:0,done:false};if(biomeAt(s.x,s.z)===dayBio()&&!daily.done){daily.n++;if(daily.n>=2){daily.done=true;addGems(10);toast('Günün hedefi tamam! +10 kristal')}}}
-const AVK={Ayla:['#ff8a3d','A'],Dedem:['#a58a52','H'],'Yedinci baş':['#a58a52','H'],Kor:['#e07a2a','K'],Mercan:['#b06fd0','M'],Baran:['#5a8fd0','B'],'Seher Nine':['#e0b23a','S'],Defne:['#6fbf7a','D'],'Demir Usta':['#9aa4b0','D'],Tosun:['#8fb86a','T'],Yosun:['#7fb89a','Y']};
+const AVK={Nilüfer:['#6a9ad8','N'],Ayla:['#ff8a3d','A'],Dedem:['#a58a52','H'],'Yedinci baş':['#a58a52','H'],Kor:['#e07a2a','K'],Mercan:['#b06fd0','M'],Baran:['#5a8fd0','B'],'Seher Nine':['#e0b23a','S'],Defne:['#6fbf7a','D'],'Demir Usta':['#9aa4b0','D'],Tosun:['#8fb86a','T'],Yosun:['#7fb89a','Y']};
 let capT;function say(txt,who='Ayla'){const c=$('cap');c.textContent='';const A=AVK[who];if(A){const i=document.createElement('i');i.className='av';i.style.background=A[0];i.textContent=A[1];c.append(i)}const b=document.createElement('b');b.textContent=who+': ';c.append(b,txt);c.classList.add('on');capWho=who;
  const du=Math.min(7500,1400+txt.length*52)*(shNear||BOSS.on?.8:1);capEnd=performance.now()+du;clearTimeout(capT);capT=setTimeout(()=>c.classList.remove('on'),du)}
 function dialog(title,text,btns){if(cine){UIQ.push(()=>dialog(title,text,btns));return}talk=true;for(const k in keys)keys[k]=false;jend();$('dlgt').textContent=title;{const k=Object.keys(AVK).find(q=>title.startsWith(q)),av=$('dlgav');av.hidden=!k;if(k){av.style.background=AVK[k][0];av.textContent=AVK[k][1]}}$('dlgp').textContent=text;const box=$('dlgb');box.textContent='';
@@ -1422,6 +1422,70 @@ function renderFolk(){$('folk').innerHTML=FOLK.map(([k,n,d,mx])=>met[k]?`<li><i 
 let nearN=null;
 /* ---- karakter bölümleri: her karakterin kendi hikâyesi, adımları ve sahneleri ---- */
 let cq={},cqT=null,korWarnT=0;const cqOff={},PK=[];
+/* ---- Yan hikâye: Işıl kelebek ve Nilüfer ----
+   İlk keşiften bir süre sonra parlak bir kelebek belirir; Ayla ve Kor onu ormanda izler.
+   Kelebek onları gölgelerin saldırdığı kelebek bekçisi Nilüfer'e götürür. */
+const _kv=new THREE.Vector3();const KEL={stage:0,w:0,t:0,sh:[],bf:null,dec:[],half:0,away:0};
+function mkBfly(c1,c2,sc=1){const g=new THREE.Group(),wm=new THREE.MeshBasicMaterial({color:c1,side:THREE.DoubleSide}),wm2=new THREE.MeshBasicMaterial({color:c2,side:THREE.DoubleSide});
+ add(g,Cyl(.025,.02,.22,5),sm(0x2a1a2a),0,0,0,false).rotation.x=Math.PI/2;g.userData.w=[-1,1].map(sd=>{const w=grp(g);const a=add(w,new THREE.CircleGeometry(.16,10),wm,sd*.15,0,-.03,false);a.rotation.x=-Math.PI/2;a.scale.set(1,1.3,1);const b=add(w,new THREE.CircleGeometry(.1,8),wm2,sd*.11,0,.1,false);b.rotation.x=-Math.PI/2;return w});
+ const gl=add(g,Sph(.35,10,8),new THREE.MeshBasicMaterial({color:c1,transparent:true,opacity:.25,blending:THREE.AdditiveBlending,depthWrite:false}),0,0,0,false);g.userData.gl=gl;g.scale.setScalar(sc);S.add(g);return g}
+function flap(b,t,sp=18){b.userData.w.forEach((w,i)=>{w.rotation.z=(i?-1:1)*(.25+Math.abs(Math.sin(t*sp))*1.1)})}
+{let x=0,z=0,ok=false;for(let i=0;i<700&&!ok;i++){const a=i*2.39996+2.1,d=55+i*.3;x=13+Math.cos(a)*d;z=7+Math.sin(a)*d;if(Math.hypot(x,z)>200)continue;const b=biomeAt(x,z);if(b!==0&&b!==1&&b!==5)continue;
+  ok=!SITES.some(q=>Math.hypot(q.x-x,q.z-z)<q.rad+12)&&!NPCS.some(q=>Math.hypot(q.x-x,q.z-z)<18)&&!(RG&&Math.hypot(RG.x-x,RG.z-z)<24)}
+ const q=person({skin:0xe8b48a,top:0x6a9ad8,bot:0x3a4a7a,hair:0xd9a03a,w:.95,ht:.93,browTilt:1,cheek:0xe58a8a});
+ add(q.h,Sph(.12,8,6),q.hair,0,-.26,-.3).scale.set(1,1.9,1);const bow=add(q.h,Sph(.07,8,6),sm(0xffd45e),0,.12,-.33);bow.scale.set(2.2,1,.6);
+ const net=grp(q.arms[1].f,0,-.34,.04);add(net,Cyl(.022,.022,1.2,6),sm(0xb08a4a),0,-.25,0);const rg2=add(net,Tor(.2,.018,6,16),sm(0xe8e0c8),0,-.86,0);rg2.rotation.x=Math.PI/2;
+ add(net,new THREE.ConeGeometry(.19,.36,10,1,true),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.45,side:THREE.DoubleSide}),0,-1.05,0).rotation.x=Math.PI;
+ DECOR.push({n:'flower_purpleA',x:x+1.6,z:z+1.2,s:3,ry:0},{n:'flower_yellowA',x:x-1.8,z:z+.8,s:3,ry:1},{n:'flower_redA',x:x+.6,z:z-1.9,s:3,ry:2},{n:'stump_round',x:x-2.2,z:z-1.4,s:3,ry:0},{n:'flower_purpleB',x:x-.8,z:z+2.2,s:3,ry:2});
+ KEL.x=x;KEL.z=z;KEL.q=q;
+ NPCS.push(Object.assign(q,{kind:'n',nm:'Nilüfer',role:'Kelebek bekçisi',x,z,home:0,on:()=>flags.kel===2||(KEL.stage>=2&&KEL.stage<5),seen:()=>met.n||flags.kel!==2,talk:tNilufer,tick(t){this.b.rotation.z=Math.sin(t*.8)*.03}}))}
+const NIL=['Işıl kelebeğim seni sevdi. Ona sık sık uğra.','Gölgeler ışıkla beslenir; fenerin onların en büyük korkusu.','Kor kelebek kovalamayı çok seviyor, değil mi? Ama hiç yakalayamıyor!','Gece kelebekler ışıklarını kısar. Sen de karanlıkta dikkatli ol.','Deden de buralardan geçmiş. Kelebeklerin ona yol gösterdiğini anlatırdı annem.'];let nilI=0;
+function tNilufer(){if(flags.kel!==2){say('Önce şu gölgeler! Lütfen yardım et!','Nilüfer');return}met.n=1;say(NIL[nilI++%NIL.length],'Nilüfer');save()}
+function kelSpawn(){KEL.sh=[];const ty=['n','f','n'];for(let i=0;i<3;i++){const q=SH.find(o=>!o.on);if(!q)break;const a=i*2.09+.4;shSpawn(q,KEL.x+Math.cos(a)*2.4,KEL.z+Math.sin(a)*2.4,ty[i],false);q.qtag='nil';KEL.sh.push(q)}sawSh=1}
+function kelFinish(){const P=hero.position,yN=Math.atan2(P.x-KEL.x,P.z-KEL.z);KEL.stage=5;
+ scene([{w:'Nilüfer',t:'Gittiler… Teşekkür ederim! Ben Nilüfer, bu ormanın kelebek bekçisiyim.',f:{x:KEL.x,z:KEL.z,yaw:yN,d:4.6,h:.16,y:1.5,spin:.04}},
+  {w:'Nilüfer',t:'Gölgeler ışıkla beslenir. Işıl kelebeğim seni bana getirmiş; demek ki senin ışığına güveniyor.'},
+  {w:'Ayla',t:'Kor da onu çok sevdi. Az kalsın kuyruğunu yakalıyordu!',f:{x:P.x,z:P.z,yaw:yN+Math.PI+.5,d:4.2,h:.18,y:1.2,spin:.05}},
+  {w:'Kor',t:'(Kor kuyruğunu sallayıp kelebeğe hapşırdı.)'},
+  {w:'Nilüfer',t:'Al, kelebek tozu. Fenerine serp; ışığın tazelenir. Yolun açık olsun, Ayla.',f:{x:KEL.x,z:KEL.z,yaw:yN+.3,d:5.5,h:.25,y:1.4,spin:.08}}],
+  ()=>{flags.kel=2;met.n=1;oil=1;addGems(6);save();toast('Nilüfer artık ormanda. Onunla konuşabilirsin.');SFX.gem&&SFX.gem()})}
+function kelTick(dt,t){if(!KEL.q)return;const P=hero.position,dN=Math.hypot(P.x-KEL.x,P.z-KEL.z),q=KEL.q;
+ /* çiçeklerin üstünde uçuşan kelebekler */
+ if(!KEL.dec.length){const C=[[0x7fe3ff,0xffffff],[0xffd45e,0xff8a3d],[0xff9ad8,0xffffff],[0xb48aff,0xffe6a8]];for(let i=0;i<4;i++)KEL.dec.push({b:mkBfly(C[i][0],C[i][1],.8),a:i*1.6,r:1.4+i*.4})}
+ const near=dN<70;for(const d of KEL.dec){d.b.visible=near;if(!near)continue;const scared=KEL.stage>=2&&KEL.stage<5;d.a+=dt*(scared?2.4:.7);const rr=scared?d.r+2.5:d.r;d.b.position.set(KEL.x+Math.cos(d.a)*rr,Hc(KEL.x,KEL.z)+(scared?3.2:1.2)+Math.sin(t*2+d.r)*.35,KEL.z+Math.sin(d.a)*rr);d.b.rotation.y=-d.a;flap(d.b,t+d.r)}
+ const busy=!started||cine||talk||open||BOSS.on;
+ if(KEL.stage===0&&!flags.kel&&!busy){const shN=SH.some(o=>o.on&&o.st!=='dead'&&Math.hypot(o.x-P.x,o.z-P.z)<26);
+  if(dN<18){KEL.stage=2}
+  else if(order.length>=1&&!shN&&dN>24&&dN<150){KEL.w+=dt;if(KEL.w>18){KEL.stage=1;KEL.t=0;KEL.bf=KEL.bf||mkBfly(0x9ff6ff,0xfff3a0,1.9);const a=yaw+Math.PI;KEL.bf.position.set(P.x+Math.sin(a)*2.5,P.y+1.7,P.z+Math.cos(a)*2.5);KEL.bf.visible=true;
+   say('Kor, bak! Işıl ışıl bir kelebek… Peşinden gidelim mi?');flags.kel=1;save()}}}
+ if(KEL.stage===0&&flags.kel===1&&!busy){if(dN<18)KEL.stage=2;else{KEL.stage=1;KEL.bf=KEL.bf||mkBfly(0x9ff6ff,0xfff3a0,1.9);KEL.bf.position.set(P.x+1.5,P.y+1.7,P.z+1.5);KEL.bf.visible=true}}
+ const bf=KEL.bf;
+ if(KEL.stage===1&&bf){KEL.t+=dt;const tx=KEL.x+(P.x-KEL.x)/Math.max(dN,1)*7,tz=KEL.z+(P.z-KEL.z)/Math.max(dN,1)*7,bx=bf.position.x,bz=bf.position.z,dB=Math.hypot(P.x-bx,P.z-bz),dT=Math.hypot(tx-bx,tz-bz);
+  let sp=dB<7?3.9:dB<11?1.6:0;if(dB>40){bf.position.set(P.x+2,P.y+1.7,P.z+2)}
+  if(dT>.5&&sp>0){const ux=(tx-bx)/dT,uz=(tz-bz)/dT,wob=Math.sin(t*1.7)*.9;bf.position.x+=(ux-uz*wob*.4)*sp*dt;bf.position.z+=(uz+ux*wob*.4)*sp*dt;bf.rotation.y=Math.atan2(ux,uz)}
+  else{bf.rotation.y+=dt*2}
+  bf.position.y+=(Hc(bf.position.x,bf.position.z)+1.6+Math.sin(t*3)*.35-bf.position.y)*Math.min(1,dt*3);flap(bf,t,22);bf.userData.gl.material.opacity=.22+.12*Math.sin(t*5);
+  if(!KEL.half&&dN<Math.max(30,KEL.d0*.5||0)){KEL.half=1;if(!busy)say('Nereye götürüyorsun bizi, küçük şey?')}KEL.d0=KEL.d0||dN;
+  if(!busy&&dN<19)KEL.stage=2}
+ /* saldırı sahnesi */
+ if(KEL.stage===2&&!busy){KEL.stage=3;if(!SH.some(o=>!o.on))SH.slice(0,3).forEach(o=>banish(o,false));kelSpawn();const yN=Math.atan2(P.x-KEL.x,P.z-KEL.z),yA=Math.atan2(KEL.x-P.x,KEL.z-P.z),dN0=dN;
+  scene([{w:'Nilüfer',t:'Uzak durun! Kelebeklerimin ışığına dokunamazsınız!',f:{x:KEL.x,z:KEL.z,yaw:yN+.5,d:6.2,h:.38,y:1.1,spin:.1}},
+   {w:'Ayla',t:'Gölgeler! Ona saldırıyorlar!',f:{x:P.x,z:P.z,yaw:yA+.55,d:4.6,h:.16,y:1.4,spin:.04}},
+   {w:'Kor',t:'(Kor tüylerini kabartıp gölgelere hırladı.)',f:{x:FOX.g.position.x,z:FOX.g.position.z,yaw:yA+.9,d:3.2,h:.12,y:.6,spin:.05}},
+   {w:'Ayla',t:'Dayan, geliyoruz! Fenerim hazır.',f:{x:KEL.x,z:KEL.z,yaw:yN+.22,d:dN0+3,h:.17,y:1.3,spin:.02}}],
+   ()=>{KEL.stage=4;for(const o of KEL.sh)if(o.on){o.st='chase';o.tm=0}toast('Nilüfer\'i kurtar: gölgeleri dağıt!')})}
+ if(KEL.stage===3||KEL.stage===4){q.g.visible=true;q.g.position.set(KEL.x,Hc(KEL.x,KEL.z),KEL.z);
+  /* Nilüfer korkuyla kollarını kaldırır */
+  q.arms[0].a.rotation.x=-2.5+Math.sin(t*9)*.12;q.arms[1].a.rotation.x=-2.3-Math.sin(t*9)*.12;q.arms[0].f.rotation.x=-.9;q.arms[1].f.rotation.x=-.9;q.b.rotation.x=-.12;
+  if(bf){bf.position.lerp(_kv.set(KEL.x,Hc(KEL.x,KEL.z)+3.4,KEL.z),Math.min(1,dt));flap(bf,t,26)}
+  if(KEL.stage===3){/* sahnede gölgeler Nilüfer'in çevresinde döner ve atılır */for(let i=0;i<KEL.sh.length;i++){const o=KEL.sh[i];if(!o.on)continue;const a=t*1.4+i*2.09,lunge=Math.max(0,Math.sin(t*3+i*2))*1.1,r=2.6-lunge;o.x=KEL.x+Math.cos(a)*r;o.z=KEL.z+Math.sin(a)*r;
+    o.g.position.set(o.x,Hc(o.x,o.z)+.1+lunge*.25,o.z);o.g.rotation.y=Math.atan2(KEL.x-o.x,KEL.z-o.z)}}
+  else{const alive=KEL.sh.filter(o=>o.on&&o.st!=='dead'&&o.qtag==='nil');
+   if(!alive.length){q.b.rotation.x=0;q.arms.forEach(a=>{a.a.rotation.x=0;a.f.rotation.x=-.15});if(!busy)kelFinish()}
+   else if(dN>55){KEL.away+=dt;if(KEL.away>2){for(const o of alive)banish(o,false);KEL.stage=2;KEL.away=0;KEL.retry=1}}else KEL.away=0}}
+ if(KEL.stage===2&&KEL.retry&&!busy&&dN<20){KEL.retry=0;KEL.stage=4;kelSpawn();for(const o of KEL.sh)o.st='chase';say('Hâlâ oradalar! Nilüfer\'e yardım etmeliyiz.')}
+ if(KEL.stage===2&&KEL.retry)KEL.stage=2;
+ if(KEL.stage>=5&&bf&&bf.visible){bf.position.lerp(_kv.set(KEL.x+Math.cos(t)*1.2,Hc(KEL.x,KEL.z)+1.5,KEL.z+Math.sin(t)*1.2),Math.min(1,dt*1.5));flap(bf,t,18)}}
 const NPCk=k=>NPCS.find(n=>n.kind===k);
 function cqFree(x,z){if(Math.hypot(x,z)>232)return false;if(SITES.some(q=>Math.hypot(q.x-x,q.z-z)<q.rad+6))return false;const c=chunk(Math.floor(x/CS),Math.floor(z/CS));return!c.col.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.9)&&!c.items.some(i=>/^(tree|cactus|mushroom|crops_bamboo|rock|stone|plant_bush)/.test(i.n)&&Math.hypot(i.x-x,i.z-z)<1.2*(i.s||1))}
 function cqSpot(cx,cz,a0,a1,seed){const r=rng(seed);for(let i=0;i<300;i++){const a=r()*6.283,d=a0+r()*(a1-a0),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(cqFree(x,z))return[x,z]}return[cx+a0,cz]}
@@ -1949,7 +2013,7 @@ function frame(now){
  tmp.set(P.x,P.y+1.4,P.z);look.lerp(tmp,Math.min(1,dt*10));cam.lookAt(look);}
  stars.position.copy(cam.position);skyFx(dt,t,P);atmoTick(dt,t,P);windTick(dt,t,P);goalFx(dt,t,P);bossFx(dt,t);grassTick(t,P);bfTick(dt,t,P);glideFx(dt,t,P);
  sun.position.set(P.x+LDIR.x*40,gY+LDIR.y*40,P.z+LDIR.z*40);sun.target.position.copy(P);
- R.render(S,cam);fpsTick(raw);
+ kelTick(dt,t);R.render(S,cam);fpsTick(raw);
 }
 let booted=false,retry=false;
 function trimShadows(g){const v=new THREE.Vector3(),k=g.scale.x||1;g.updateMatrixWorld(true);g.traverse(o=>{if(!o.isMesh||!o.castShadow)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();o.getWorldScale(v);if(o.geometry.boundingSphere.radius*Math.max(v.x,v.y,v.z)/k<.12)o.castShadow=false})}
