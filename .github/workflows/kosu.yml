@@ -50,6 +50,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "kosu-v1.0.${{ github.run_number }}" Ruzgar-Kosusu.apk \
-            --title "Ayla: Rüzgâr Koşusu (derleme ${{ github.run_number }})" \
+            --title "Ayla: Orman Koşusu (derleme ${{ github.run_number }})" \
             --notes "Telefona kurmak için Ruzgar-Kosusu.apk dosyasını indirip aç. Android bilinmeyen kaynak izni isteyebilir." \
             --latest=false
